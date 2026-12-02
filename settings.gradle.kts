@@ -27,5 +27,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Strata"
+rootProject.name = "s2byFiles"
 include(":app")

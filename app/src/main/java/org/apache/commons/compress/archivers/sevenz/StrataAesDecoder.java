@@ -1,6 +1,6 @@
 package org.apache.commons.compress.archivers.sevenz;
 
-import dev.cluvex.strata.core.archive.SevenZKeys;
+import com.s2by.files.core.archive.SevenZKeys;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;

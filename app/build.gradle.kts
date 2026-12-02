@@ -14,14 +14,14 @@ val keystoreProperties = Properties().apply {
 val hasReleaseKeystore = keystorePropertiesFile.exists()
 
 android {
-    namespace = "dev.cluvex.strata"
+    namespace = "com.s2by.files"
 
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "dev.cluvex.strata"
+        applicationId = "com.s2by.files"
         minSdk = 24
         targetSdk = 36
         versionCode = (project.property("strata.versionCode") as String).toInt()

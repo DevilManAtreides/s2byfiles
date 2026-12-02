@@ -1,4 +1,4 @@
--keep class dev.cluvex.strata.** { *; }
+-keep class com.s2by.files.** { *; }
 -keep class org.apache.commons.compress.archivers.sevenz.StrataAesDecoder { *; }
 -keep class androidx.tracing.** { *; }
 -keep class kotlin.** { *; }
