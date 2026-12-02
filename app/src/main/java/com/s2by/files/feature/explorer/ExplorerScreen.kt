@@ -415,7 +415,10 @@ fun ExplorerScreen(
                     onUp = { vm.setActive(pane); vm.navigateUp(pane) },
                     onOpen = { handleOpen(pane, it) },
                     onToggleSelect = { vm.toggleSelect(pane, it) },
-                    onItemMenu = { dialog = Dialog.ItemSheet(pane, it) },
+                    onItemMenu = { item ->
+                        vm.setActive(pane)
+                        if (item.path !in ui.pane(pane).selected) vm.toggleSelect(pane, item)
+                    },
                     onJumpTo = { dialog = Dialog.JumpTo(pane) },
                     onRefresh = { vm.setActive(pane); vm.refresh(pane) },
                     modifier = Modifier.weight(1f).fillMaxSize(),
