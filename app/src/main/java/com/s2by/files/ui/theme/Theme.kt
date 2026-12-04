@@ -19,6 +19,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.s2by.files.core.model.BackgroundMode
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -55,6 +56,11 @@ fun StrataTheme(
         StrataColors.scheme(context, appearance, dark)
     }
 
+    val customBackground = appearance.bgMode != BackgroundMode.NONE
+    val effectiveScheme = remember(colorScheme, customBackground) {
+        if (customBackground) colorScheme.copy(background = colorScheme.background.copy(alpha = 0f)) else colorScheme
+    }
+
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -74,7 +80,7 @@ fun StrataTheme(
     val shapes = remember(appearance.corners) { strataShapes(appearance.corners.scale) }
 
     MaterialExpressiveTheme(
-        colorScheme = colorScheme,
+        colorScheme = effectiveScheme,
         motionScheme = motionScheme(appearance.motion),
         shapes = shapes,
         typography = StrataTypography,
@@ -83,6 +89,7 @@ fun StrataTheme(
             LocalDensity provides scaled,
             LocalHapticFeedback provides if (appearance.haptics) haptics else NoHaptics,
             LocalAppearance provides appearance,
+            LocalBaseBackground provides colorScheme.background,
             content = content,
         )
     }

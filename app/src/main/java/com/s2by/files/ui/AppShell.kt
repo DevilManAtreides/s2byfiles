@@ -74,6 +74,7 @@ import com.s2by.files.core.bookmarks.Bookmarks
 import com.s2by.files.core.data.SettingsRepository
 import com.s2by.files.core.data.StrataSettings
 import com.s2by.files.core.model.FileItem
+import com.s2by.files.ui.theme.appBackground
 import com.s2by.files.core.open.OpenResolver
 import com.s2by.files.core.open.OpenTarget
 import com.s2by.files.core.open.Opener
@@ -195,7 +196,7 @@ fun AppShell(
     val access = rememberStorageAccessState()
     if (!access.granted) {
         if (incoming?.uri != null) {
-            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Surface(Modifier.fillMaxSize().appBackground(), color = MaterialTheme.colorScheme.background) {
                 PdfReaderScreen(source = incoming, rootEnabled = false, onBack = onIncomingDone, onOpenWith = null)
             }
             return
@@ -425,7 +426,7 @@ fun AppShell(
                     }
                     saveable.SaveableStateProvider(entry.key) {
                         CompositionLocalProvider(LocalViewModelStoreOwner provides entry) {
-                            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                            Surface(Modifier.fillMaxSize().appBackground(), color = MaterialTheme.colorScheme.background) {
                                 Screen(entry.route, settings, settingsRepo, vm, actions)
                             }
                         }

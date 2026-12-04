@@ -1,5 +1,8 @@
 package com.s2by.files.feature.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,6 +31,7 @@ import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RoundedCorner
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Button
@@ -42,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +55,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -62,6 +68,7 @@ import com.s2by.files.R
 import com.s2by.files.core.i18n.tr
 import com.s2by.files.core.data.StrataSettings
 import com.s2by.files.core.model.AppearancePrefs
+import com.s2by.files.core.model.BackgroundMode
 import com.s2by.files.core.model.ContrastLevel
 import com.s2by.files.core.model.CornerStyle
 import com.s2by.files.core.model.IconShape
@@ -73,15 +80,30 @@ import com.s2by.files.core.util.FileKind
 import com.s2by.files.core.util.Formatters
 import com.s2by.files.feature.color.ColorPickerDialog
 import com.s2by.files.ui.theme.KindPalette
+import com.s2by.files.ui.theme.BackgroundStore
 import com.s2by.files.ui.theme.StrataColors
 import com.s2by.files.ui.theme.toShape
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () -> Unit) {
     val a = settings.appearance
     val wallpaper = a.wallpaperColors && StrataColors.wallpaperAvailable
     var customColor by remember { mutableStateOf(false) }
+    var bgPicker by remember { mutableStateOf(0) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val saved = withContext(Dispatchers.IO) { BackgroundStore.saveFromUri(context, uri) }
+                if (saved != null) act.appearance { it.copy(bgMode = BackgroundMode.IMAGE, bgImage = saved) }
+            }
+        }
+    }
     SettingsPageScaffold(stringResource(R.string.settings_page_appearance), onBack, subtitle = stringResource(R.string.settings_appearance_subtitle)) {
         ThemePreview(settings)
         SettingsGroup(stringResource(R.string.settings_group_theme)) {
@@ -115,6 +137,48 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
                 StyleChips(a, wallpaper) { style -> act.appearance { it.copy(style = style) } }
             }
             choice(tr(R.string.settings_contrast), ContrastLevel.entries, a.contrast, { tr(it.label) }, { c -> act.appearance { it.copy(contrast = c) } })
+        }
+        SettingsGroup("Background") {
+            choice(
+                "Background",
+                BackgroundMode.entries,
+                a.bgMode,
+                { it.title },
+                { m -> act.appearance { it.copy(bgMode = m) } },
+                icon = Icons.Rounded.Wallpaper,
+                summary = "Behind the home screen, file list and every other screen",
+            )
+            if (a.bgMode == BackgroundMode.COLOR || a.bgMode == BackgroundMode.GRADIENT) {
+                link(
+                    title = if (a.bgMode == BackgroundMode.GRADIENT) "Top color" else "Color",
+                    icon = Icons.Rounded.Palette,
+                    chevron = false,
+                    trailing = { ColorDot(a.bgColor) },
+                ) { bgPicker = 1 }
+            }
+            if (a.bgMode == BackgroundMode.GRADIENT) {
+                link(
+                    title = "Bottom color",
+                    icon = Icons.Rounded.Palette,
+                    chevron = false,
+                    trailing = { ColorDot(a.bgColor2) },
+                ) { bgPicker = 2 }
+            }
+            if (a.bgMode == BackgroundMode.IMAGE) {
+                link(
+                    title = "Choose image",
+                    summary = if (a.bgImage.isBlank()) "No image selected" else "Tap to change",
+                    icon = Icons.Rounded.Image,
+                ) { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                slider(
+                    "Dim",
+                    a.bgDim,
+                    0f..0.9f,
+                    steps = 8,
+                    valueLabel = { "${(it * 100).roundToInt()}%" },
+                    onChange = { v -> act.appearance { it.copy(bgDim = v) } },
+                )
+            }
         }
         SettingsGroup(stringResource(R.string.settings_group_text_shapes)) {
             slider(
@@ -163,6 +227,19 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
             }
         }
     }
+    if (bgPicker != 0) {
+        ColorPickerDialog(
+            initial = if (bgPicker == 1) a.bgColor else a.bgColor2,
+            title = if (bgPicker == 2) "Bottom color" else if (a.bgMode == BackgroundMode.GRADIENT) "Top color" else "Background color",
+            onPick = { picked ->
+                val which = bgPicker
+                bgPicker = 0
+                val argb = picked or (0xFF shl 24)
+                act.appearance { if (which == 1) it.copy(bgColor = argb) else it.copy(bgColor2 = argb) }
+            },
+            onDismiss = { bgPicker = 0 },
+        )
+    }
     if (customColor) {
         ColorPickerDialog(
             initial = a.seed,
@@ -174,6 +251,17 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
             onDismiss = { customColor = false },
         )
     }
+}
+
+@Composable
+private fun ColorDot(argb: Int) {
+    Box(
+        Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .background(Color(argb))
+            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+    )
 }
 
 @Composable

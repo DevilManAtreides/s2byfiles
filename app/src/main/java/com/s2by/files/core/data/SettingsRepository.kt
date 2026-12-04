@@ -13,6 +13,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.s2by.files.core.color.RecentColors
 import com.s2by.files.core.model.ActionLayout
 import com.s2by.files.core.model.AppearancePrefs
+import com.s2by.files.core.model.BackgroundMode
 import com.s2by.files.core.model.BehaviorPrefs
 import com.s2by.files.core.model.ConflictChoice
 import com.s2by.files.core.model.ContrastLevel
@@ -187,6 +188,11 @@ class SettingsRepository(private val context: Context) {
         val READER_SPOTS = stringPreferencesKey("reader_spots")
         val READER_MARKS = stringPreferencesKey("reader_marks")
         val ACTION_LAYOUT = stringPreferencesKey("action_layout")
+        val BG_MODE = stringPreferencesKey("bg_mode")
+        val BG_COLOR = intPreferencesKey("bg_color")
+        val BG_COLOR2 = intPreferencesKey("bg_color2")
+        val BG_IMAGE = stringPreferencesKey("bg_image")
+        val BG_DIM = floatPreferencesKey("bg_dim")
 
         val BOOLEANS = listOf(
             SORT_DESC, DIRS_FIRST, SHOW_HIDDEN, DYNAMIC, PURE_BLACK, COLORFUL_ICONS, HAPTICS, SOUNDS, SOUNDS_IN_SILENT, THUMBNAILS, APK_ICONS, SHOW_DATE,
@@ -196,10 +202,10 @@ class SettingsRepository(private val context: Context) {
             EDITOR_HIGHLIGHT_BRACKETS, EDITOR_PINCH_ZOOM, EDITOR_STICKY_SCROLL, EDITOR_INDENT_GUIDES, EDITOR_PIN_LINE_NUMBERS,
             EDITOR_CURSOR_ANIMATION, EDITOR_KEEP_SCREEN_ON, READER_KEEP_SCREEN, APP_LOCK, PERSIAN_CALENDAR,
         )
-        val INTS = listOf(SEED, TRASH_CLEAN_DAYS, EDITOR_TAB_WIDTH)
-        val FLOATS = listOf(TEXT_SCALE, EDITOR_TEXT_SIZE)
+        val INTS = listOf(SEED, BG_COLOR, BG_COLOR2, TRASH_CLEAN_DAYS, EDITOR_TAB_WIDTH)
+        val FLOATS = listOf(TEXT_SCALE, BG_DIM, EDITOR_TEXT_SIZE)
         val STRINGS = listOf(
-            SORT_BY, FOLDER_SORTS, THEME_MODE, THEME_STYLE, CONTRAST, CORNERS, ICON_SHAPE, MOTION, VIEW_MODE, DATE_STYLE, SIZE_UNITS,
+            SORT_BY, FOLDER_SORTS, THEME_MODE, BG_MODE, THEME_STYLE, CONTRAST, CORNERS, ICON_SHAPE, MOTION, VIEW_MODE, DATE_STYLE, SIZE_UNITS,
             START_FOLDER, START_PATH, CONFLICT, UI_DENSITY, OPEN_DEFAULTS, EDITOR_THEME, APK_EXTRACT_DIR, APK_NAME_PATTERN,
             RENAME_HISTORY, RECENT_COLORS, PLUGIN_PINS, LAST_LEFT, LAST_RIGHT, RUN_COMMANDS, READER_THEME, READER_SPOTS, READER_MARKS,
             ACTION_LAYOUT, LOCK_DELAY, VAULT_LOCK_DELAY,
@@ -407,6 +413,11 @@ class SettingsRepository(private val context: Context) {
             haptics = p[Keys.HAPTICS] ?: true,
             sounds = p[Keys.SOUNDS] ?: false,
             soundsInSilent = p[Keys.SOUNDS_IN_SILENT] ?: true,
+            bgMode = enumOf(p[Keys.BG_MODE], BackgroundMode.NONE),
+            bgColor = p[Keys.BG_COLOR] ?: 0xFF1B1B1F.toInt(),
+            bgColor2 = p[Keys.BG_COLOR2] ?: 0xFF3B5BA9.toInt(),
+            bgImage = p[Keys.BG_IMAGE] ?: "",
+            bgDim = (p[Keys.BG_DIM] ?: 0.4f).coerceIn(0f, 0.9f),
         )
 
         private fun writeAppearance(p: MutablePreferences, a: AppearancePrefs) {
@@ -424,6 +435,11 @@ class SettingsRepository(private val context: Context) {
             p[Keys.HAPTICS] = a.haptics
             p[Keys.SOUNDS] = a.sounds
             p[Keys.SOUNDS_IN_SILENT] = a.soundsInSilent
+            p[Keys.BG_MODE] = a.bgMode.name
+            p[Keys.BG_COLOR] = a.bgColor
+            p[Keys.BG_COLOR2] = a.bgColor2
+            p[Keys.BG_IMAGE] = a.bgImage
+            p[Keys.BG_DIM] = a.bgDim
         }
 
         internal fun readList(p: Preferences) = ListPrefs(

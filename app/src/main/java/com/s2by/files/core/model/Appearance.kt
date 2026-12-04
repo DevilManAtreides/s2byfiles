@@ -51,6 +51,13 @@ enum class MotionStyle(@StringRes val label: Int) {
     REDUCED(R.string.model_motion_reduced),
 }
 
+enum class BackgroundMode(val title: String) {
+    NONE("None"),
+    COLOR("Color"),
+    GRADIENT("Gradient"),
+    IMAGE("Image"),
+}
+
 data class ThemeSeed(@StringRes val name: Int, val argb: Int)
 
 object ThemeSeeds {
@@ -89,6 +96,11 @@ data class AppearancePrefs(
     val haptics: Boolean = true,
     val sounds: Boolean = false,
     val soundsInSilent: Boolean = true,
+    val bgMode: BackgroundMode = BackgroundMode.NONE,
+    val bgColor: Int = 0xFF1B1B1F.toInt(),
+    val bgColor2: Int = 0xFF3B5BA9.toInt(),
+    val bgImage: String = "",
+    val bgDim: Float = 0.4f,
 ) {
     companion object {
         const val MIN_TEXT_SCALE = 0.85f

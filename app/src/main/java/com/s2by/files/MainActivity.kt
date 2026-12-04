@@ -39,6 +39,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import com.s2by.files.ui.theme.StrataTheme
+import com.s2by.files.ui.theme.appBackground
 
 class MainActivity : FragmentActivity() {
 
@@ -119,7 +120,7 @@ class MainActivity : FragmentActivity() {
             Formatters.solarHijri = settings.list.persianCalendar
             val scope = rememberCoroutineScope()
             StrataTheme(appearance = settings.appearance) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Surface(Modifier.fillMaxSize().appBackground(), color = MaterialTheme.colorScheme.background) {
                     CompositionLocalProvider(LocalUiDensity provides settings.uiDensity, LocalSettings provides settings) {
                         AppLockGate(onTurnOff = { scope.launch { settingsRepo.editSecurity { it.copy(appLock = false) } } }) {
                             AppShell(
