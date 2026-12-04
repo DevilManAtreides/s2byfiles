@@ -118,6 +118,7 @@ data class AppearancePrefs(
     val folderTint: Boolean = false,
     val listIconDp: Int = 0,
     val listRowPadDp: Int = -1,
+    val barOpacity: Float = 1f,
 ) {
     companion object {
         const val MIN_TEXT_SCALE = 0.85f

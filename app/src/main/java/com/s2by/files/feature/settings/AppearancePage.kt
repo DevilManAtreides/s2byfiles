@@ -212,6 +212,16 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
                 ConnectedChoice(CornerStyle.entries, a.corners, { tr(it.short) }, { c -> act.appearance { it.copy(corners = c) } })
             }
         }
+        SettingsGroup("Bars") {
+            slider(
+                "Bar opacity",
+                a.barOpacity,
+                0.2f..1f,
+                steps = 7,
+                valueLabel = { "${(it * 100).roundToInt()}%" },
+                onChange = { v -> act.appearance { it.copy(barOpacity = v) } },
+            )
+        }
         SettingsGroup("Folder icons") {
             custom(title = "Style", summary = a.folderStyle.title, icon = Icons.Rounded.Folder) {
                 FolderStyleGrid(a) { st -> act.appearance { it.copy(folderStyle = st) } }
