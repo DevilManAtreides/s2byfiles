@@ -403,7 +403,7 @@ class SettingsRepository(private val context: Context) {
             corners = enumOf(p[Keys.CORNERS], CornerStyle.ROUND),
             iconShape = enumOf(p[Keys.ICON_SHAPE], IconShape.ROUNDED),
             colorfulIcons = p[Keys.COLORFUL_ICONS] ?: true,
-            motion = enumOf(p[Keys.MOTION], MotionStyle.EXPRESSIVE),
+            motion = enumOf(p[Keys.MOTION], MotionStyle.STANDARD),
             haptics = p[Keys.HAPTICS] ?: true,
             sounds = p[Keys.SOUNDS] ?: false,
             soundsInSilent = p[Keys.SOUNDS_IN_SILENT] ?: true,

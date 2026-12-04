@@ -191,9 +191,8 @@ class ExplorerViewModel(
         viewModelScope.launch {
             val s = settingsRepo.settings.first()
             val last = settingsRepo.lastFolders.first()
-            val (left, right) = StartFolders.resolve(s.behavior, last, rootPath)
+            val (left, _) = StartFolders.resolve(s.behavior, last, rootPath)
             if (navJobs[Pane.LEFT] == null) navigate(Pane.LEFT, left, initial = true, history = HistoryOp.NONE, fallbacks = listOf(rootPath))
-            if (navJobs[Pane.RIGHT] == null) navigate(Pane.RIGHT, right, initial = true, history = HistoryOp.NONE, fallbacks = listOf(rootPath))
             navJobs[Pane.LEFT]?.join()
             navJobs[Pane.RIGHT]?.join()
             _state.map { it.left.path to it.right.path }.distinctUntilChanged().debounce(800).collect { (l, r) ->
@@ -270,7 +269,6 @@ class ExplorerViewModel(
 
     fun refreshAll() {
         refresh(Pane.LEFT)
-        refresh(Pane.RIGHT)
     }
 
     private fun navigate(

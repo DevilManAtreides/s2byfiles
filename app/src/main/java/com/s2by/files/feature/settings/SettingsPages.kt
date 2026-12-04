@@ -197,7 +197,6 @@ fun BehaviorPage(settings: StrataSettings, act: SettingsActions, activeFolder: S
             if (b.startFolder == StartFolder.CUSTOM) {
                 link(tr(R.string.settings_start_folder), summary = b.startPath.ifBlank { tr(R.string.settings_not_set) }, icon = Icons.Rounded.CreateNewFolder) { editPath = true }
             }
-            switch(tr(R.string.settings_two_panes), settings.dualPanePreferred, { v -> act.run { setDualPanePreferred(v) } }, summary = tr(R.string.settings_two_panes_summary), icon = Icons.Rounded.ViewColumn)
         }
         SettingsGroup(stringResource(R.string.settings_group_gestures)) {
             switch(tr(R.string.settings_double_back), b.doubleBackToExit, { v -> act.behavior { it.copy(doubleBackToExit = v) } }, summary = tr(R.string.settings_double_back_summary), icon = Icons.AutoMirrored.Rounded.ExitToApp)

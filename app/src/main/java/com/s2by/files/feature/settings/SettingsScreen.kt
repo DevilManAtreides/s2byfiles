@@ -143,7 +143,6 @@ object SettingsIndex {
         SettingEntry(R.string.settings_entry_selection_bar, SettingsPage.TOOLBAR, R.string.settings_kw_selection_bar),
         SettingEntry(R.string.settings_entry_long_press, SettingsPage.TOOLBAR, R.string.settings_kw_long_press),
         SettingEntry(R.string.settings_start_in, SettingsPage.BEHAVIOR, R.string.settings_kw_start_in),
-        SettingEntry(R.string.settings_two_panes, SettingsPage.BEHAVIOR, R.string.settings_kw_two_panes),
         SettingEntry(R.string.settings_double_back, SettingsPage.BEHAVIOR, R.string.settings_kw_double_back),
         SettingEntry(R.string.settings_icon_tap, SettingsPage.BEHAVIOR, R.string.settings_kw_icon_tap),
         SettingEntry(R.string.settings_screen_on_tasks, SettingsPage.BEHAVIOR, R.string.settings_kw_screen_on_tasks),

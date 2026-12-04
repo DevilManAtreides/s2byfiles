@@ -152,6 +152,7 @@ fun ExplorerScreen(
     onCompare: (FileItem, FileItem) -> Unit,
     onOpenSearch: (String) -> Unit,
     onOpenDrawer: () -> Unit,
+    onHome: () -> Unit,
     onCustomize: (ToolbarTab) -> Unit = {},
     drawerOpen: Boolean = false,
     appSnackbar: SnackbarHostState? = null,
@@ -164,7 +165,7 @@ fun ExplorerScreen(
     var overflow by remember { mutableStateOf(false) }
     var lastBackPress by remember { mutableLongStateOf(0L) }
     val rootPath = vm.rootPath
-    val dual = ui.settings.dualPanePreferred
+    val dual = false
     val termux = viewModel<TermuxViewModel>().session
     val sshHere = RemoteUri.parse(ui.activePane.path)?.let { (id, dir) ->
         ui.storages.firstOrNull { it.id == id && it.protocol == RemoteProtocol.SFTP }?.let { it to dir }
@@ -187,16 +188,7 @@ fun ExplorerScreen(
             pane.hasSelection -> vm.clearSelection(ui.active)
             ui.searchActive -> vm.setSearchActive(false)
             pane.path != rootPath && pane.path != "/" -> vm.navigateUp(ui.active)
-            !ui.settings.behavior.doubleBackToExit -> (context as? Activity)?.finish()
-            else -> {
-                val now = SystemClock.uptimeMillis()
-                if (now - lastBackPress < 2000) {
-                    (context as? Activity)?.finish()
-                } else {
-                    lastBackPress = now
-                    scope.launch { snackbar.showSnackbar(tr(R.string.explorer_press_back_again)) }
-                }
-            }
+            else -> onHome()
         }
     }
 
@@ -239,12 +231,6 @@ fun ExplorerScreen(
     fun linkParent(pane: Pane): String =
         if (dual && ui.pane(pane.other).path != ui.pane(pane).path) ui.pane(pane.other).path else ui.pane(pane).path
 
-    val drag = remember { FileDragState() }
-    drag.haptics = LocalHapticFeedback.current
-    drag.onDrop = { session, spot -> vm.dropInto(session.pane, session.items, spot.dir) }
-    drag.onSpring = { spot -> Pane.entries.getOrNull(spot.pane)?.let { p -> vm.setActive(p); vm.openPath(p, spot.dir) } }
-    val host = remember { arrayOfNulls<LayoutCoordinates>(1) }
-
     LaunchedEffect(ui.undo?.seq) {
         val u = ui.undo ?: return@LaunchedEffect
         val result = (appSnackbar ?: snackbar).showSnackbar(u.message, actionLabel = tr(R.string.explorer_undo), duration = SnackbarDuration.Long)
@@ -262,13 +248,6 @@ fun ExplorerScreen(
         if (result == SnackbarResult.ActionPerformed) vm.saveIncomingCopy(c) else vm.consumeIncoming(c.seq)
     }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .onGloballyPositioned { host[0] = it }
-            .dragHost(drag) { host[0] },
-    ) {
-    CompositionLocalProvider(LocalFileDrag provides drag) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
@@ -427,9 +406,6 @@ fun ExplorerScreen(
                 )
             }
         }
-    }
-    }
-    DragLayer(drag) { host[0]?.positionInRoot() ?: Offset.Zero }
     }
 
     when (val d = dialog) {

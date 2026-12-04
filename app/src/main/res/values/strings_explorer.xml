@@ -8,7 +8,7 @@
     <string name="explorer_advanced_search">Advanced search</string>
     <string name="explorer_search_local_only">Search works in local folders — not on network storage</string>
     <string name="explorer_options">Options</string>
-    <string name="explorer_refresh_both">Refresh both panes</string>
+    <string name="explorer_refresh_both">Refresh</string>
     <string name="explorer_jump_to_path_more">Jump to path…</string>
     <string name="explorer_jump_to_path">Jump to path</string>
     <string name="explorer_mount_rw">Mount %1$s read-write</string>

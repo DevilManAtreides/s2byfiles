@@ -149,6 +149,7 @@ fun <T : Enum<T>> Zoned<T>.spilledBy(item: T, after: Zoned<T>): List<T> =
     zones.firstOrNull().orEmpty().filter { it != item && after.zoneOf(it) > 0 }
 
 fun BrowseAction.available(c: BrowseContext): Boolean = when (this) {
+    BrowseAction.SWAP -> false
     BrowseAction.PASTE -> c.clipboard
     BrowseAction.TERMINAL -> c.termux
     BrowseAction.RUN_PROJECT -> c.project
@@ -279,7 +280,7 @@ data class ActionLayout(
 
         val DEFAULT_BROWSE = Zoned(
             listOf(
-                listOf(BrowseAction.BACK, BrowseAction.FORWARD, BrowseAction.NEW, BrowseAction.PASTE, BrowseAction.SWAP, BrowseAction.UP),
+                listOf(BrowseAction.BACK, BrowseAction.FORWARD, BrowseAction.NEW, BrowseAction.PASTE, BrowseAction.UP),
                 listOf(
                     BrowseAction.RUN_PROJECT, BrowseAction.TERMINAL, BrowseAction.HOME, BrowseAction.REFRESH,
                     BrowseAction.BOOKMARKS, BrowseAction.BOOKMARK_FOLDER, BrowseAction.SELECT_ALL,

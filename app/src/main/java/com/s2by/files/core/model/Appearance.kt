@@ -85,7 +85,7 @@ data class AppearancePrefs(
     val corners: CornerStyle = CornerStyle.ROUND,
     val iconShape: IconShape = IconShape.ROUNDED,
     val colorfulIcons: Boolean = true,
-    val motion: MotionStyle = MotionStyle.EXPRESSIVE,
+    val motion: MotionStyle = MotionStyle.STANDARD,
     val haptics: Boolean = true,
     val sounds: Boolean = false,
     val soundsInSilent: Boolean = true,

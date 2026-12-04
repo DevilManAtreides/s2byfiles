@@ -99,6 +99,7 @@ import com.s2by.files.feature.compare.CompareScreen
 import com.s2by.files.feature.dex.DexScreen
 import com.s2by.files.feature.editor.TextEditorScreen
 import com.s2by.files.feature.explorer.ExplorerScreen
+import com.s2by.files.ui.home.HomeScreen
 import com.s2by.files.feature.explorer.ExplorerViewModel
 import com.s2by.files.feature.hex.HexEditorScreen
 import com.s2by.files.feature.keys.ImportKeyDialog
@@ -211,6 +212,11 @@ fun AppShell(
     val stack = remember { RouteStack(app) }
     val route = stack.route
     var visitedOtherRoute by remember { mutableStateOf(false) }
+    var showHome by remember { mutableStateOf(true) }
+    fun clearToFiles() {
+        showHome = false
+        stack.clear()
+    }
     var openDialog by remember { mutableStateOf<OpenDialog?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val saveable = rememberSaveableStateHolder()
@@ -230,12 +236,13 @@ fun AppShell(
     }
 
     LaunchedEffect(startPath, startPathOther) {
+        if (startPath != null || startPathOther != null) showHome = false
         startPath?.let { vm.openPath(vm.state.value.active, it) }
         startPathOther?.let { vm.openPath(vm.state.value.inactive, it) }
     }
 
     LaunchedEffect(incomingFile) {
-        incomingFile?.let { vm.locateIncoming(it) }
+        incomingFile?.let { showHome = false; vm.locateIncoming(it) }
     }
 
     LaunchedEffect(route) {
@@ -283,7 +290,7 @@ fun AppShell(
     }
 
     fun locate(folder: String, reveal: String?) {
-        stack.clear()
+        clearToFiles()
         openDialog = null
         vm.showInFolder(vm.state.value.active, folder, reveal)
     }
@@ -299,7 +306,7 @@ fun AppShell(
         locate = { folder, reveal -> locate(folder, reveal) },
         finish = onIncomingDone,
         openVault = {
-            stack.clear()
+            clearToFiles()
             vm.openVault()
         },
     )
@@ -315,7 +322,7 @@ fun AppShell(
     fun go(path: String) {
         vm.openPath(vm.state.value.active, path)
         scope.launch { drawerState.close() }
-        stack.clear()
+        clearToFiles()
     }
 
     ModalNavigationDrawer(
@@ -342,7 +349,7 @@ fun AppShell(
                         onBookmark = { b ->
                             vm.openBookmark(vm.state.value.active, b)
                             scope.launch { drawerState.close() }
-                            stack.clear()
+                            clearToFiles()
                         },
                         onRecycleBin = { push(Route.RecycleBin) },
                         onApps = { push(Route.Apps) },
@@ -350,7 +357,7 @@ fun AppShell(
                         onStorage = { c ->
                             vm.openPath(vm.state.value.active, RemoteUri.of(c.id, c.initialPath))
                             scope.launch { drawerState.close() }
-                            stack.clear()
+                            clearToFiles()
                         },
                         onLanguages = { push(Route.Languages) },
                         onSettings = { push(Route.Settings) },
@@ -361,7 +368,7 @@ fun AppShell(
                         onVault = {
                             vm.openVault()
                             scope.launch { drawerState.close() }
-                            stack.clear()
+                            clearToFiles()
                         },
                     ),
                 )
@@ -370,7 +377,16 @@ fun AppShell(
     ) {
         Box(Modifier.fillMaxSize()) {
             Box(if (route != Route.Files) Modifier.clearAndSetSemantics { } else Modifier) {
-                ExplorerScreen(
+                if (showHome) HomeScreen(
+                    rootPath = root,
+                    backEnabled = !drawerState.isOpen && route == Route.Files,
+                    onOpenDrawer = { scope.launch { drawerState.open() } },
+                    onOpenSearch = { stack.push(Route.Search(root)) },
+                    onOpenFolder = { path ->
+                        vm.openPath(vm.state.value.active, path)
+                        showHome = false
+                    },
+                ) else ExplorerScreen(
                     vm = vm,
                     onOpenFile = { openFile(it) },
                     onOpenWithOpener = { item, opener -> openWith(item, opener) },
@@ -378,6 +394,7 @@ fun AppShell(
                     onCompare = { a, b -> stack.push(Route.Compare(a.path, b.path)) },
                     onOpenSearch = { stack.push(Route.Search(it)) },
                     onOpenDrawer = { scope.launch { drawerState.open() } },
+                    onHome = { showHome = true },
                     onCustomize = { tab -> stack.push(Route.Customize(tab)) },
                     drawerOpen = drawerState.isOpen || route != Route.Files,
                     appSnackbar = snackbar.takeIf { route != Route.Files },
