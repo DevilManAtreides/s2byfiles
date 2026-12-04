@@ -193,6 +193,8 @@ class SettingsRepository(private val context: Context) {
         val BG_COLOR2 = intPreferencesKey("bg_color2")
         val BG_IMAGE = stringPreferencesKey("bg_image")
         val BG_DIM = floatPreferencesKey("bg_dim")
+        val BG_BLUR = floatPreferencesKey("bg_blur")
+        val SHOW_PREVIEW = booleanPreferencesKey("show_theme_preview")
 
         val BOOLEANS = listOf(
             SORT_DESC, DIRS_FIRST, SHOW_HIDDEN, DYNAMIC, PURE_BLACK, COLORFUL_ICONS, HAPTICS, SOUNDS, SOUNDS_IN_SILENT, THUMBNAILS, APK_ICONS, SHOW_DATE,
@@ -200,10 +202,10 @@ class SettingsRepository(private val context: Context) {
             DUAL_PANE, TRASH_DEFAULT, ROOT_ACCESS, SHIZUKU_ACCESS, VERIFY_BEFORE_INSTALL, INSTALL_WITH_ROOT, EDITOR_WRAP,
             EDITOR_LINE_NUMBERS, EDITOR_WHITESPACE, EDITOR_SYMBOL_BAR, EDITOR_AUTO_INDENT, EDITOR_AUTO_PAIRS, EDITOR_HIGHLIGHT_LINE,
             EDITOR_HIGHLIGHT_BRACKETS, EDITOR_PINCH_ZOOM, EDITOR_STICKY_SCROLL, EDITOR_INDENT_GUIDES, EDITOR_PIN_LINE_NUMBERS,
-            EDITOR_CURSOR_ANIMATION, EDITOR_KEEP_SCREEN_ON, READER_KEEP_SCREEN, APP_LOCK, PERSIAN_CALENDAR,
+            EDITOR_CURSOR_ANIMATION, EDITOR_KEEP_SCREEN_ON, READER_KEEP_SCREEN, APP_LOCK, PERSIAN_CALENDAR, SHOW_PREVIEW,
         )
         val INTS = listOf(SEED, BG_COLOR, BG_COLOR2, TRASH_CLEAN_DAYS, EDITOR_TAB_WIDTH)
-        val FLOATS = listOf(TEXT_SCALE, BG_DIM, EDITOR_TEXT_SIZE)
+        val FLOATS = listOf(TEXT_SCALE, BG_DIM, BG_BLUR, EDITOR_TEXT_SIZE)
         val STRINGS = listOf(
             SORT_BY, FOLDER_SORTS, THEME_MODE, BG_MODE, THEME_STYLE, CONTRAST, CORNERS, ICON_SHAPE, MOTION, VIEW_MODE, DATE_STYLE, SIZE_UNITS,
             START_FOLDER, START_PATH, CONFLICT, UI_DENSITY, OPEN_DEFAULTS, EDITOR_THEME, APK_EXTRACT_DIR, APK_NAME_PATTERN,
@@ -418,6 +420,8 @@ class SettingsRepository(private val context: Context) {
             bgColor2 = p[Keys.BG_COLOR2] ?: 0xFF3B5BA9.toInt(),
             bgImage = p[Keys.BG_IMAGE] ?: "",
             bgDim = (p[Keys.BG_DIM] ?: 0.4f).coerceIn(0f, 0.9f),
+            bgBlur = (p[Keys.BG_BLUR] ?: 0f).coerceIn(0f, 1f),
+            showPreview = p[Keys.SHOW_PREVIEW] ?: true,
         )
 
         private fun writeAppearance(p: MutablePreferences, a: AppearancePrefs) {
@@ -440,6 +444,8 @@ class SettingsRepository(private val context: Context) {
             p[Keys.BG_COLOR2] = a.bgColor2
             p[Keys.BG_IMAGE] = a.bgImage
             p[Keys.BG_DIM] = a.bgDim
+            p[Keys.BG_BLUR] = a.bgBlur
+            p[Keys.SHOW_PREVIEW] = a.showPreview
         }
 
         internal fun readList(p: Preferences) = ListPrefs(

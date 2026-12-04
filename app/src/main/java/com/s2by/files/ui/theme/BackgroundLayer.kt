@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -27,27 +28,95 @@ import kotlinx.coroutines.withContext
 val LocalBaseBackground = staticCompositionLocalOf { Color.Black }
 
 private object BackgroundCache {
-    @Volatile var path: String = ""
-    @Volatile var image: ImageBitmap? = null
+    private var path = ""
+    private var blurKey = -1
+    private var image: ImageBitmap? = null
+
+    @Synchronized
+    fun get(path: String, blurKey: Int): ImageBitmap? = if (this.path == path && this.blurKey == blurKey) image else null
+
+    @Synchronized
+    fun put(path: String, blurKey: Int, image: ImageBitmap?) {
+        this.path = path
+        this.blurKey = blurKey
+        this.image = image
+    }
+}
+
+private const val BLUR_WORK_SIZE = 360
+private const val MAX_BLUR_RADIUS = 24
+
+private fun blurPass(src: IntArray, dst: IntArray, w: Int, h: Int, r: Int, horizontal: Boolean) {
+    val len = if (horizontal) w else h
+    val lines = if (horizontal) h else w
+    val div = 2 * r + 1
+    for (line in 0 until lines) {
+        var sr = 0
+        var sg = 0
+        var sb = 0
+        for (i in -r..r) {
+            val c = i.coerceIn(0, len - 1)
+            val p = src[if (horizontal) line * w + c else c * w + line]
+            sr += (p shr 16) and 0xFF
+            sg += (p shr 8) and 0xFF
+            sb += p and 0xFF
+        }
+        for (i in 0 until len) {
+            val o = if (horizontal) line * w + i else i * w + line
+            dst[o] = (0xFF shl 24) or ((sr / div) shl 16) or ((sg / div) shl 8) or (sb / div)
+            val ai = (i + r + 1).coerceIn(0, len - 1)
+            val si = (i - r).coerceIn(0, len - 1)
+            val add = src[if (horizontal) line * w + ai else ai * w + line]
+            val sub = src[if (horizontal) line * w + si else si * w + line]
+            sr += ((add shr 16) and 0xFF) - ((sub shr 16) and 0xFF)
+            sg += ((add shr 8) and 0xFF) - ((sub shr 8) and 0xFF)
+            sb += (add and 0xFF) - (sub and 0xFF)
+        }
+    }
+}
+
+private fun boxBlur(src: IntArray, w: Int, h: Int, r: Int): IntArray {
+    val tmp = IntArray(w * h)
+    val out = IntArray(w * h)
+    blurPass(src, tmp, w, h, r, true)
+    blurPass(tmp, out, w, h, r, false)
+    return out
+}
+
+/** Loads the saved background. With blurKey > 0 it is shrunk, blurred and later drawn scaled back up, which is cheap and works on every Android version. */
+private fun loadBackground(path: String, blurKey: Int): ImageBitmap? {
+    val bitmap = runCatching { BitmapFactory.decodeFile(path) }.getOrNull() ?: return null
+    if (blurKey <= 0) return bitmap.asImageBitmap()
+    val scale = BLUR_WORK_SIZE.toFloat() / max(bitmap.width, bitmap.height)
+    val w = max(1, (bitmap.width * scale).roundToInt())
+    val h = max(1, (bitmap.height * scale).roundToInt())
+    val small = Bitmap.createScaledBitmap(bitmap, w, h, true)
+    val pixels = IntArray(w * h)
+    small.getPixels(pixels, 0, w, 0, 0, w, h)
+    val radius = max(1, (blurKey / 100f * MAX_BLUR_RADIUS).roundToInt())
+    var current = pixels
+    repeat(2) { current = boxBlur(current, w, h, radius) }
+    return Bitmap.createBitmap(current, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
 }
 
 @Composable
-private fun rememberBackgroundImage(path: String): ImageBitmap? {
+private fun rememberBackgroundImage(path: String, blurKey: Int): ImageBitmap? {
     val state = produceState<ImageBitmap?>(
-        initialValue = if (BackgroundCache.path == path) BackgroundCache.image else null,
+        initialValue = BackgroundCache.get(path, blurKey),
         key1 = path,
+        key2 = blurKey,
     ) {
         if (path.isBlank()) {
             value = null
-        } else if (BackgroundCache.path == path && BackgroundCache.image != null) {
-            value = BackgroundCache.image
         } else {
-            val loaded = withContext(Dispatchers.IO) {
-                runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
+            val cached = BackgroundCache.get(path, blurKey)
+            if (cached != null) {
+                value = cached
+            } else {
+                val loaded = withContext(Dispatchers.IO) { runCatching { loadBackground(path, blurKey) }.getOrNull() }
+                BackgroundCache.put(path, blurKey, loaded)
+                value = loaded
             }
-            BackgroundCache.path = path
-            BackgroundCache.image = loaded
-            value = loaded
         }
     }
     return state.value
@@ -62,7 +131,9 @@ fun Modifier.appBackground(): Modifier {
     val a = LocalAppearance.current
     val base = LocalBaseBackground.current
     val active = a.bgMode != BackgroundMode.NONE
-    val image = rememberBackgroundImage(if (active && a.bgMode == BackgroundMode.IMAGE) a.bgImage else "")
+    val isImage = active && a.bgMode == BackgroundMode.IMAGE
+    val blurKey = if (isImage) (a.bgBlur.coerceIn(0f, 1f) * 100f).roundToInt() else 0
+    val image = rememberBackgroundImage(if (isImage) a.bgImage else "", blurKey)
     if (!active) return this
     val c1 = Color(a.bgColor)
     val c2 = Color(a.bgColor2)
@@ -89,6 +160,7 @@ fun Modifier.appBackground(): Modifier {
                             srcSize = IntSize(iw, ih),
                             dstOffset = IntOffset(dx, dy),
                             dstSize = IntSize(dw, dh),
+                            filterQuality = if (blurKey > 0) FilterQuality.High else FilterQuality.Low,
                         )
                     }
                     drawRect(base.copy(alpha = dim))

@@ -91,8 +91,6 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () -> Unit) {
     val a = settings.appearance
-    val wallpaper = a.wallpaperColors && StrataColors.wallpaperAvailable
-    var customColor by remember { mutableStateOf(false) }
     var bgPicker by remember { mutableStateOf(0) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -104,8 +102,13 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
             }
         }
     }
-    SettingsPageScaffold(stringResource(R.string.settings_page_appearance), onBack, subtitle = stringResource(R.string.settings_appearance_subtitle)) {
-        ThemePreview(settings)
+    val pinnedPreview: (@Composable () -> Unit)? = if (a.showPreview) ({ ThemePreview(settings, compact = true) }) else null
+    SettingsPageScaffold(
+        stringResource(R.string.settings_page_appearance),
+        onBack,
+        subtitle = stringResource(R.string.settings_appearance_subtitle),
+        pinned = pinnedPreview,
+    ) {
         SettingsGroup(stringResource(R.string.settings_group_theme)) {
             choice(tr(R.string.settings_mode), ThemeMode.entries, a.themeMode, { tr(it.label) }, { m -> act.appearance { it.copy(themeMode = m) } }, icon = Icons.Rounded.DarkMode)
             switch(
@@ -116,27 +119,13 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
                 icon = Icons.Rounded.Contrast,
                 enabled = a.themeMode != ThemeMode.LIGHT,
             )
-        }
-        SettingsGroup(stringResource(R.string.settings_group_colors)) {
             switch(
-                tr(R.string.settings_wallpaper_colors),
-                wallpaper,
-                { v -> act.appearance { it.copy(wallpaperColors = v) } },
-                summary = if (StrataColors.wallpaperAvailable) tr(R.string.settings_wallpaper_summary) else tr(R.string.settings_wallpaper_unavailable, 12),
-                icon = Icons.Rounded.Wallpaper,
-                enabled = StrataColors.wallpaperAvailable,
-            )
-            custom(
-                title = tr(R.string.settings_theme_color),
-                summary = if (wallpaper) tr(R.string.settings_theme_color_wallpaper) else ThemeSeeds.named(a.seed)?.let { tr(it) } ?: tr(R.string.settings_custom_color),
+                "Live preview",
+                a.showPreview,
+                { v -> act.appearance { it.copy(showPreview = v) } },
+                summary = "Keep a preview pinned at the top of this page",
                 icon = Icons.Rounded.Palette,
-            ) {
-                SeedSwatches(a, wallpaper, onSeed = { seed -> act.appearance { it.copy(seed = seed, wallpaperColors = false) } }, onCustom = { customColor = true })
-            }
-            custom(title = tr(R.string.settings_palette_style), summary = tr(a.style.label)) {
-                StyleChips(a, wallpaper) { style -> act.appearance { it.copy(style = style) } }
-            }
-            choice(tr(R.string.settings_contrast), ContrastLevel.entries, a.contrast, { tr(it.label) }, { c -> act.appearance { it.copy(contrast = c) } })
+            )
         }
         SettingsGroup("Background") {
             choice(
@@ -177,6 +166,14 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
                     steps = 8,
                     valueLabel = { "${(it * 100).roundToInt()}%" },
                     onChange = { v -> act.appearance { it.copy(bgDim = v) } },
+                )
+                slider(
+                    "Blur",
+                    a.bgBlur,
+                    0f..1f,
+                    steps = 9,
+                    valueLabel = { "${(it * 100).roundToInt()}%" },
+                    onChange = { v -> act.appearance { it.copy(bgBlur = v) } },
                 )
             }
         }
@@ -238,17 +235,6 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
                 act.appearance { if (which == 1) it.copy(bgColor = argb) else it.copy(bgColor2 = argb) }
             },
             onDismiss = { bgPicker = 0 },
-        )
-    }
-    if (customColor) {
-        ColorPickerDialog(
-            initial = a.seed,
-            title = stringResource(R.string.settings_theme_color),
-            onPick = { picked ->
-                customColor = false
-                act.appearance { it.copy(seed = picked or (0xFF shl 24), wallpaperColors = false) }
-            },
-            onDismiss = { customColor = false },
         )
     }
 }
@@ -390,17 +376,17 @@ private const val PREVIEW_FOLDER = "Download"
 private const val PREVIEW_APK = "Strata.apk"
 
 @Composable
-fun ThemePreview(settings: StrataSettings) {
+fun ThemePreview(settings: StrataSettings, compact: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     val a = settings.appearance
     val dark = darkNow(a)
     val now = remember { System.currentTimeMillis() }
     Card(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("theme-preview"),
+        modifier = Modifier.fillMaxWidth().padding(top = if (compact) 0.dp else 8.dp).testTag("theme-preview"),
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = colors.surface),
     ) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(if (compact) 12.dp else 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.clip(MaterialTheme.shapes.small).background(colors.secondaryContainer).padding(horizontal = 10.dp, vertical = 4.dp),
@@ -416,7 +402,7 @@ fun ThemePreview(settings: StrataSettings) {
                 Triple(stringResource(R.string.settings_preview_photo), FileKind.IMAGE, 2_400_000L),
                 Triple(PREVIEW_APK, FileKind.APK, 21_000_000L),
                 Triple(stringResource(R.string.settings_preview_notes), FileKind.TEXT, 3_200L),
-            )
+            ).let { if (compact) it.take(2) else it }
             rows.forEachIndexed { i, (name, kind, size) ->
                 val tile = KindPalette.colors(kind, a.colorfulIcons, colors, dark)
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

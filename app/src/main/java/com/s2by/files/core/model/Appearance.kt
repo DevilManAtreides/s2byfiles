@@ -101,6 +101,8 @@ data class AppearancePrefs(
     val bgColor2: Int = 0xFF3B5BA9.toInt(),
     val bgImage: String = "",
     val bgDim: Float = 0.4f,
+    val bgBlur: Float = 0f,
+    val showPreview: Boolean = true,
 ) {
     companion object {
         const val MIN_TEXT_SCALE = 0.85f

@@ -101,6 +101,7 @@ fun SettingsPageScaffold(
     snackbar: SnackbarHostState? = null,
     actions: @Composable RowScope.() -> Unit = {},
     scrollState: ScrollState = rememberScrollState(),
+    pinned: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val behavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -122,14 +123,19 @@ fun SettingsPageScaffold(
         snackbarHost = { if (snackbar != null) SnackbarHost(snackbar) },
         containerColor = background,
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(scrollState)
-                .padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
-            content = content,
-        )
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            if (pinned != null) {
+                Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { pinned() }
+            }
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
+                content = content,
+            )
+        }
     }
 }
 
