@@ -14,6 +14,7 @@ import com.s2by.files.core.color.RecentColors
 import com.s2by.files.core.model.ActionLayout
 import com.s2by.files.core.model.AppearancePrefs
 import com.s2by.files.core.model.BackgroundMode
+import com.s2by.files.core.model.FolderStyle
 import com.s2by.files.core.model.BehaviorPrefs
 import com.s2by.files.core.model.ConflictChoice
 import com.s2by.files.core.model.ContrastLevel
@@ -195,6 +196,10 @@ class SettingsRepository(private val context: Context) {
         val BG_DIM = floatPreferencesKey("bg_dim")
         val BG_BLUR = floatPreferencesKey("bg_blur")
         val SHOW_PREVIEW = booleanPreferencesKey("show_theme_preview")
+        val FOLDER_STYLE = stringPreferencesKey("folder_style")
+        val FOLDER_COLOR = intPreferencesKey("folder_color")
+        val FOLDER_IMAGE = stringPreferencesKey("folder_image")
+        val FOLDER_TINT = booleanPreferencesKey("folder_tint")
 
         val BOOLEANS = listOf(
             SORT_DESC, DIRS_FIRST, SHOW_HIDDEN, DYNAMIC, PURE_BLACK, COLORFUL_ICONS, HAPTICS, SOUNDS, SOUNDS_IN_SILENT, THUMBNAILS, APK_ICONS, SHOW_DATE,
@@ -202,12 +207,12 @@ class SettingsRepository(private val context: Context) {
             DUAL_PANE, TRASH_DEFAULT, ROOT_ACCESS, SHIZUKU_ACCESS, VERIFY_BEFORE_INSTALL, INSTALL_WITH_ROOT, EDITOR_WRAP,
             EDITOR_LINE_NUMBERS, EDITOR_WHITESPACE, EDITOR_SYMBOL_BAR, EDITOR_AUTO_INDENT, EDITOR_AUTO_PAIRS, EDITOR_HIGHLIGHT_LINE,
             EDITOR_HIGHLIGHT_BRACKETS, EDITOR_PINCH_ZOOM, EDITOR_STICKY_SCROLL, EDITOR_INDENT_GUIDES, EDITOR_PIN_LINE_NUMBERS,
-            EDITOR_CURSOR_ANIMATION, EDITOR_KEEP_SCREEN_ON, READER_KEEP_SCREEN, APP_LOCK, PERSIAN_CALENDAR, SHOW_PREVIEW,
+            EDITOR_CURSOR_ANIMATION, EDITOR_KEEP_SCREEN_ON, READER_KEEP_SCREEN, APP_LOCK, PERSIAN_CALENDAR, SHOW_PREVIEW, FOLDER_TINT,
         )
-        val INTS = listOf(SEED, BG_COLOR, BG_COLOR2, TRASH_CLEAN_DAYS, EDITOR_TAB_WIDTH)
+        val INTS = listOf(SEED, BG_COLOR, BG_COLOR2, FOLDER_COLOR, TRASH_CLEAN_DAYS, EDITOR_TAB_WIDTH)
         val FLOATS = listOf(TEXT_SCALE, BG_DIM, BG_BLUR, EDITOR_TEXT_SIZE)
         val STRINGS = listOf(
-            SORT_BY, FOLDER_SORTS, THEME_MODE, BG_MODE, THEME_STYLE, CONTRAST, CORNERS, ICON_SHAPE, MOTION, VIEW_MODE, DATE_STYLE, SIZE_UNITS,
+            SORT_BY, FOLDER_SORTS, THEME_MODE, BG_MODE, FOLDER_STYLE, THEME_STYLE, CONTRAST, CORNERS, ICON_SHAPE, MOTION, VIEW_MODE, DATE_STYLE, SIZE_UNITS,
             START_FOLDER, START_PATH, CONFLICT, UI_DENSITY, OPEN_DEFAULTS, EDITOR_THEME, APK_EXTRACT_DIR, APK_NAME_PATTERN,
             RENAME_HISTORY, RECENT_COLORS, PLUGIN_PINS, LAST_LEFT, LAST_RIGHT, RUN_COMMANDS, READER_THEME, READER_SPOTS, READER_MARKS,
             ACTION_LAYOUT, LOCK_DELAY, VAULT_LOCK_DELAY,
@@ -422,6 +427,10 @@ class SettingsRepository(private val context: Context) {
             bgDim = (p[Keys.BG_DIM] ?: 0.4f).coerceIn(0f, 0.9f),
             bgBlur = (p[Keys.BG_BLUR] ?: 0f).coerceIn(0f, 1f),
             showPreview = p[Keys.SHOW_PREVIEW] ?: true,
+            folderStyle = enumOf(p[Keys.FOLDER_STYLE], FolderStyle.TILE),
+            folderColor = p[Keys.FOLDER_COLOR] ?: 0,
+            folderImage = p[Keys.FOLDER_IMAGE] ?: "",
+            folderTint = p[Keys.FOLDER_TINT] ?: false,
         )
 
         private fun writeAppearance(p: MutablePreferences, a: AppearancePrefs) {
@@ -446,6 +455,10 @@ class SettingsRepository(private val context: Context) {
             p[Keys.BG_DIM] = a.bgDim
             p[Keys.BG_BLUR] = a.bgBlur
             p[Keys.SHOW_PREVIEW] = a.showPreview
+            p[Keys.FOLDER_STYLE] = a.folderStyle.name
+            p[Keys.FOLDER_COLOR] = a.folderColor
+            p[Keys.FOLDER_IMAGE] = a.folderImage
+            p[Keys.FOLDER_TINT] = a.folderTint
         }
 
         internal fun readList(p: Preferences) = ListPrefs(

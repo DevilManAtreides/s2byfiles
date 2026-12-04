@@ -51,6 +51,15 @@ enum class MotionStyle(@StringRes val label: Int) {
     REDUCED(R.string.model_motion_reduced),
 }
 
+enum class FolderStyle(val title: String) {
+    TILE("Tile"),
+    FLAT("Flat"),
+    OUTLINE("Outline"),
+    TWO_TONE("Two-tone"),
+    PAPER("Paper"),
+    CUSTOM("Custom"),
+}
+
 enum class BackgroundMode(val title: String) {
     NONE("None"),
     COLOR("Color"),
@@ -103,6 +112,10 @@ data class AppearancePrefs(
     val bgDim: Float = 0.4f,
     val bgBlur: Float = 0f,
     val showPreview: Boolean = true,
+    val folderStyle: FolderStyle = FolderStyle.TILE,
+    val folderColor: Int = 0,
+    val folderImage: String = "",
+    val folderTint: Boolean = false,
 ) {
     companion object {
         const val MIN_TEXT_SCALE = 0.85f

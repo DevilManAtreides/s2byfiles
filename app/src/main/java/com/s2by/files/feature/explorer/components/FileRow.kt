@@ -77,6 +77,7 @@ import com.s2by.files.feature.explorer.dnd.fileGestures
 import com.s2by.files.feature.explorer.dnd.rememberDropAnimation
 import com.s2by.files.ui.LocalSettings
 import com.s2by.files.ui.LocalUiDensity
+import com.s2by.files.ui.theme.FolderIcon
 import com.s2by.files.ui.theme.KindPalette
 import com.s2by.files.ui.theme.toShape
 import okio.Path.Companion.toPath
@@ -399,18 +400,22 @@ private fun KindIcon(item: FileItem, iconSize: Dp, shape: Shape) {
     val settings = LocalSettings.current
     val kind = FileKinds.of(item)
     val tile = KindPalette.colors(kind, settings.appearance.colorfulIcons, colors, colors.background.luminance() < 0.5f)
-    Box(
-        Modifier
-            .size(iconSize)
-            .clip(shape)
-            .background(tile.container),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            kind.icon,
-            contentDescription = stringResource(kind.label),
-            tint = tile.content,
-            modifier = Modifier.padding(iconSize * 0.22f),
-        )
+    if (kind == FileKind.FOLDER) {
+        FolderIcon(iconSize, shape, tile.container, tile.content)
+    } else {
+        Box(
+            Modifier
+                .size(iconSize)
+                .clip(shape)
+                .background(tile.container),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                kind.icon,
+                contentDescription = stringResource(kind.label),
+                tint = tile.content,
+                modifier = Modifier.padding(iconSize * 0.22f),
+            )
+        }
     }
 }

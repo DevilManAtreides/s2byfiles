@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RoundedCorner
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Vibration
@@ -69,6 +70,7 @@ import com.s2by.files.core.i18n.tr
 import com.s2by.files.core.data.StrataSettings
 import com.s2by.files.core.model.AppearancePrefs
 import com.s2by.files.core.model.BackgroundMode
+import com.s2by.files.core.model.FolderStyle
 import com.s2by.files.core.model.ContrastLevel
 import com.s2by.files.core.model.CornerStyle
 import com.s2by.files.core.model.IconShape
@@ -81,6 +83,9 @@ import com.s2by.files.core.util.Formatters
 import com.s2by.files.feature.color.ColorPickerDialog
 import com.s2by.files.ui.theme.KindPalette
 import com.s2by.files.ui.theme.BackgroundStore
+import com.s2by.files.ui.theme.FolderGlyph
+import com.s2by.files.ui.theme.FolderIcon
+import com.s2by.files.ui.theme.FolderIconStore
 import com.s2by.files.ui.theme.StrataColors
 import com.s2by.files.ui.theme.toShape
 import kotlin.math.roundToInt
@@ -92,6 +97,7 @@ import kotlinx.coroutines.withContext
 fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () -> Unit) {
     val a = settings.appearance
     var bgPicker by remember { mutableStateOf(0) }
+    var folderPicker by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -99,6 +105,14 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
             scope.launch {
                 val saved = withContext(Dispatchers.IO) { BackgroundStore.saveFromUri(context, uri) }
                 if (saved != null) act.appearance { it.copy(bgMode = BackgroundMode.IMAGE, bgImage = saved) }
+            }
+        }
+    }
+    val folderImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val saved = withContext(Dispatchers.IO) { FolderIconStore.saveFromUri(context, uri) }
+                if (saved != null) act.appearance { it.copy(folderStyle = FolderStyle.CUSTOM, folderImage = saved) }
             }
         }
     }
@@ -198,16 +212,38 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
                 ConnectedChoice(CornerStyle.entries, a.corners, { tr(it.short) }, { c -> act.appearance { it.copy(corners = c) } })
             }
         }
-        SettingsGroup(stringResource(R.string.settings_group_file_icons)) {
-            custom(title = tr(R.string.settings_icon_shape), summary = tr(a.iconShape.label)) {
-                IconShapes(a) { shape -> act.appearance { it.copy(iconShape = shape) } }
+        SettingsGroup("Folder icons") {
+            custom(title = "Style", summary = a.folderStyle.title, icon = Icons.Rounded.Folder) {
+                FolderStyleGrid(a) { st -> act.appearance { it.copy(folderStyle = st) } }
             }
-            switch(
-                tr(R.string.settings_colorful_icons),
-                a.colorfulIcons,
-                { v -> act.appearance { it.copy(colorfulIcons = v) } },
-                summary = tr(R.string.settings_colorful_icons_summary),
-            )
+            link(
+                title = "Folder color",
+                summary = if (a.folderColor == 0) "Automatic" else "Custom",
+                icon = Icons.Rounded.Palette,
+                chevron = false,
+                trailing = { if (a.folderColor != 0) ColorDot(a.folderColor) },
+            ) { folderPicker = true }
+            if (a.folderColor != 0) {
+                link(title = "Use the automatic color") { act.appearance { it.copy(folderColor = 0) } }
+            }
+            link(
+                title = "Custom image",
+                summary = if (a.folderImage.isBlank()) "Upload a PNG, ideally with a transparent background" else "Tap to replace",
+                icon = Icons.Rounded.Image,
+            ) { folderImagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+            if (a.folderImage.isNotBlank()) {
+                switch(
+                    "Tint image with the folder color",
+                    a.folderTint,
+                    { v -> act.appearance { it.copy(folderTint = v) } },
+                    summary = "Best for single-color images",
+                )
+                link(title = "Remove custom image") {
+                    act.appearance {
+                        it.copy(folderImage = "", folderStyle = if (it.folderStyle == FolderStyle.CUSTOM) FolderStyle.TILE else it.folderStyle)
+                    }
+                }
+            }
         }
         SettingsGroup(stringResource(R.string.settings_group_motion)) {
             choice(tr(R.string.settings_animations), MotionStyle.entries, a.motion, { tr(it.label) }, { m -> act.appearance { it.copy(motion = m) } }, icon = Icons.Rounded.Animation)
@@ -236,6 +272,51 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
             },
             onDismiss = { bgPicker = 0 },
         )
+    }
+    if (folderPicker) {
+        ColorPickerDialog(
+            initial = if (a.folderColor != 0) a.folderColor else 0xFF4CAF50.toInt(),
+            title = "Folder color",
+            onPick = { picked ->
+                folderPicker = false
+                act.appearance { it.copy(folderColor = picked or (0xFF shl 24)) }
+            },
+            onDismiss = { folderPicker = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FolderStyleGrid(a: AppearancePrefs, onSelect: (FolderStyle) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val tile = KindPalette.colors(FileKind.FOLDER, a.colorfulIcons, colors, darkNow(a))
+    val custom = if (a.folderColor != 0) Color(a.folderColor) else null
+    FlowRow(
+        Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        FolderStyle.entries.forEach { st ->
+            val selected = a.folderStyle == st
+            Column(
+                Modifier.width(72.dp).selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(st) }),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Box(
+                    Modifier
+                        .size(64.dp)
+                        .clip(MaterialTheme.shapes.large)
+                        .background(if (selected) colors.secondaryContainer else colors.surfaceContainerHighest)
+                        .then(if (selected) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.large) else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    FolderGlyph(st, 40.dp, a.iconShape.toShape(), tile.container, tile.content, custom, a.folderImage, a.folderTint)
+                }
+                Text(st.title, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
+        }
     }
 }
 
@@ -406,11 +487,15 @@ fun ThemePreview(settings: StrataSettings, compact: Boolean = false) {
             rows.forEachIndexed { i, (name, kind, size) ->
                 val tile = KindPalette.colors(kind, a.colorfulIcons, colors, dark)
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(36.dp).clip(a.iconShape.toShape()).background(tile.container),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(kind.icon, contentDescription = null, tint = tile.content, modifier = Modifier.size(20.dp))
+                    if (kind == FileKind.FOLDER) {
+                        FolderIcon(36.dp, a.iconShape.toShape(), tile.container, tile.content)
+                    } else {
+                        Box(
+                            Modifier.size(36.dp).clip(a.iconShape.toShape()).background(tile.container),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(kind.icon, contentDescription = null, tint = tile.content, modifier = Modifier.size(20.dp))
+                        }
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
