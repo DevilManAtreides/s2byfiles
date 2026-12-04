@@ -1,0 +1,122 @@
+diff --git a/app/src/main/java/com/s2by/files/core/data/SettingsRepository.kt b/app/src/main/java/com/s2by/files/core/data/SettingsRepository.kt
+index 5eff1c2..e2b1b44 100644
+--- a/app/src/main/java/com/s2by/files/core/data/SettingsRepository.kt
++++ b/app/src/main/java/com/s2by/files/core/data/SettingsRepository.kt
+@@ -202,6 +202,7 @@ class SettingsRepository(private val context: Context) {
+         val FOLDER_TINT = booleanPreferencesKey("folder_tint")
+         val LIST_ICON_DP = intPreferencesKey("list_icon_dp")
+         val LIST_ROW_PAD_DP = intPreferencesKey("list_row_pad_dp")
++        val BAR_OPACITY = floatPreferencesKey("bar_opacity")
+ 
+         val BOOLEANS = listOf(
+             SORT_DESC, DIRS_FIRST, SHOW_HIDDEN, DYNAMIC, PURE_BLACK, COLORFUL_ICONS, HAPTICS, SOUNDS, SOUNDS_IN_SILENT, THUMBNAILS, APK_ICONS, SHOW_DATE,
+@@ -212,7 +213,7 @@ class SettingsRepository(private val context: Context) {
+             EDITOR_CURSOR_ANIMATION, EDITOR_KEEP_SCREEN_ON, READER_KEEP_SCREEN, APP_LOCK, PERSIAN_CALENDAR, SHOW_PREVIEW, FOLDER_TINT,
+         )
+         val INTS = listOf(SEED, BG_COLOR, BG_COLOR2, FOLDER_COLOR, LIST_ICON_DP, LIST_ROW_PAD_DP, TRASH_CLEAN_DAYS, EDITOR_TAB_WIDTH)
+-        val FLOATS = listOf(TEXT_SCALE, BG_DIM, BG_BLUR, EDITOR_TEXT_SIZE)
++        val FLOATS = listOf(TEXT_SCALE, BG_DIM, BG_BLUR, BAR_OPACITY, EDITOR_TEXT_SIZE)
+         val STRINGS = listOf(
+             SORT_BY, FOLDER_SORTS, THEME_MODE, BG_MODE, FOLDER_STYLE, THEME_STYLE, CONTRAST, CORNERS, ICON_SHAPE, MOTION, VIEW_MODE, DATE_STYLE, SIZE_UNITS,
+             START_FOLDER, START_PATH, CONFLICT, UI_DENSITY, OPEN_DEFAULTS, EDITOR_THEME, APK_EXTRACT_DIR, APK_NAME_PATTERN,
+@@ -435,6 +436,7 @@ class SettingsRepository(private val context: Context) {
+             folderTint = p[Keys.FOLDER_TINT] ?: false,
+             listIconDp = (p[Keys.LIST_ICON_DP] ?: 0).coerceIn(0, 96),
+             listRowPadDp = (p[Keys.LIST_ROW_PAD_DP] ?: -1).coerceIn(-1, 32),
++            barOpacity = (p[Keys.BAR_OPACITY] ?: 1f).coerceIn(0.2f, 1f),
+         )
+ 
+         private fun writeAppearance(p: MutablePreferences, a: AppearancePrefs) {
+@@ -465,6 +467,7 @@ class SettingsRepository(private val context: Context) {
+             p[Keys.FOLDER_TINT] = a.folderTint
+             p[Keys.LIST_ICON_DP] = a.listIconDp
+             p[Keys.LIST_ROW_PAD_DP] = a.listRowPadDp
++            p[Keys.BAR_OPACITY] = a.barOpacity
+         }
+ 
+         internal fun readList(p: Preferences) = ListPrefs(
+diff --git a/app/src/main/java/com/s2by/files/core/model/Appearance.kt b/app/src/main/java/com/s2by/files/core/model/Appearance.kt
+index 6b6d694..0029304 100644
+--- a/app/src/main/java/com/s2by/files/core/model/Appearance.kt
++++ b/app/src/main/java/com/s2by/files/core/model/Appearance.kt
+@@ -118,6 +118,7 @@ data class AppearancePrefs(
+     val folderTint: Boolean = false,
+     val listIconDp: Int = 0,
+     val listRowPadDp: Int = -1,
++    val barOpacity: Float = 1f,
+ ) {
+     companion object {
+         const val MIN_TEXT_SCALE = 0.85f
+diff --git a/app/src/main/java/com/s2by/files/feature/explorer/ExplorerScreen.kt b/app/src/main/java/com/s2by/files/feature/explorer/ExplorerScreen.kt
+index 9a97b8d..60b67a6 100644
+--- a/app/src/main/java/com/s2by/files/feature/explorer/ExplorerScreen.kt
++++ b/app/src/main/java/com/s2by/files/feature/explorer/ExplorerScreen.kt
+@@ -37,6 +37,8 @@ import androidx.compose.material3.SnackbarResult
+ import androidx.compose.material3.Text
+ import androidx.compose.material3.TextButton
+ import androidx.compose.material3.TopAppBar
++import androidx.compose.material3.TopAppBarDefaults
++import com.s2by.files.ui.theme.LocalAppearance
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.DisposableEffect
+@@ -255,6 +257,7 @@ fun ExplorerScreen(
+                 FilterBar(query = ui.query, onQuery = vm::setQuery, onClose = { vm.setSearchActive(false) })
+             } else {
+                 TopAppBar(
++                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalAppearance.current.barOpacity)),
+                     navigationIcon = {
+                         IconButton(onClick = onOpenDrawer) { Icon(Icons.Rounded.Menu, contentDescription = stringResource(R.string.explorer_menu)) }
+                     },
+@@ -679,6 +682,7 @@ internal fun countsLine(items: List<FileItem>): String {
+ @Composable
+ private fun FilterBar(query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
+     TopAppBar(
++        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalAppearance.current.barOpacity)),
+         navigationIcon = {
+             IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.common_close)) }
+         },
+diff --git a/app/src/main/java/com/s2by/files/feature/explorer/components/ExplorerBottomBar.kt b/app/src/main/java/com/s2by/files/feature/explorer/components/ExplorerBottomBar.kt
+index a42b26d..ca684f9 100644
+--- a/app/src/main/java/com/s2by/files/feature/explorer/components/ExplorerBottomBar.kt
++++ b/app/src/main/java/com/s2by/files/feature/explorer/components/ExplorerBottomBar.kt
+@@ -31,7 +31,9 @@ import androidx.compose.material.icons.rounded.LayersClear
+ import androidx.compose.material3.Badge
+ import androidx.compose.material3.BadgedBox
+ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
++import androidx.compose.material3.BottomAppBarDefaults
+ import androidx.compose.material3.FlexibleBottomAppBar
++import com.s2by.files.ui.theme.LocalAppearance
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.IconButton
+ import androidx.compose.material3.IconButtonDefaults
+@@ -136,6 +138,8 @@ fun ExplorerBottomBar(
+     val threshold = with(LocalDensity.current) { 48.dp.toPx() }
+     val current by rememberUpdatedState(actions)
+     FlexibleBottomAppBar(
++        containerColor = BottomAppBarDefaults.containerColor.copy(alpha = LocalAppearance.current.barOpacity),
++        contentColor = MaterialTheme.colorScheme.onSurface,
+         horizontalArrangement = Arrangement.Center,
+         modifier = Modifier.testTag("bottom-bar").pointerInput(Unit) {
+             var dragged = 0f
+diff --git a/app/src/main/java/com/s2by/files/feature/settings/AppearancePage.kt b/app/src/main/java/com/s2by/files/feature/settings/AppearancePage.kt
+index 287a3ed..09d6d40 100644
+--- a/app/src/main/java/com/s2by/files/feature/settings/AppearancePage.kt
++++ b/app/src/main/java/com/s2by/files/feature/settings/AppearancePage.kt
+@@ -212,6 +212,16 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
+                 ConnectedChoice(CornerStyle.entries, a.corners, { tr(it.short) }, { c -> act.appearance { it.copy(corners = c) } })
+             }
+         }
++        SettingsGroup("Bars") {
++            slider(
++                "Bar opacity",
++                a.barOpacity,
++                0.2f..1f,
++                steps = 7,
++                valueLabel = { "${(it * 100).roundToInt()}%" },
++                onChange = { v -> act.appearance { it.copy(barOpacity = v) } },
++            )
++        }
+         SettingsGroup("Folder icons") {
+             custom(title = "Style", summary = a.folderStyle.title, icon = Icons.Rounded.Folder) {
+                 FolderStyleGrid(a) { st -> act.appearance { it.copy(folderStyle = st) } }

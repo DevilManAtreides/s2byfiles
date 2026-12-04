@@ -200,6 +200,8 @@ class SettingsRepository(private val context: Context) {
         val FOLDER_COLOR = intPreferencesKey("folder_color")
         val FOLDER_IMAGE = stringPreferencesKey("folder_image")
         val FOLDER_TINT = booleanPreferencesKey("folder_tint")
+        val LIST_ICON_DP = intPreferencesKey("list_icon_dp")
+        val LIST_ROW_PAD_DP = intPreferencesKey("list_row_pad_dp")
 
         val BOOLEANS = listOf(
             SORT_DESC, DIRS_FIRST, SHOW_HIDDEN, DYNAMIC, PURE_BLACK, COLORFUL_ICONS, HAPTICS, SOUNDS, SOUNDS_IN_SILENT, THUMBNAILS, APK_ICONS, SHOW_DATE,
@@ -209,7 +211,7 @@ class SettingsRepository(private val context: Context) {
             EDITOR_HIGHLIGHT_BRACKETS, EDITOR_PINCH_ZOOM, EDITOR_STICKY_SCROLL, EDITOR_INDENT_GUIDES, EDITOR_PIN_LINE_NUMBERS,
             EDITOR_CURSOR_ANIMATION, EDITOR_KEEP_SCREEN_ON, READER_KEEP_SCREEN, APP_LOCK, PERSIAN_CALENDAR, SHOW_PREVIEW, FOLDER_TINT,
         )
-        val INTS = listOf(SEED, BG_COLOR, BG_COLOR2, FOLDER_COLOR, TRASH_CLEAN_DAYS, EDITOR_TAB_WIDTH)
+        val INTS = listOf(SEED, BG_COLOR, BG_COLOR2, FOLDER_COLOR, LIST_ICON_DP, LIST_ROW_PAD_DP, TRASH_CLEAN_DAYS, EDITOR_TAB_WIDTH)
         val FLOATS = listOf(TEXT_SCALE, BG_DIM, BG_BLUR, EDITOR_TEXT_SIZE)
         val STRINGS = listOf(
             SORT_BY, FOLDER_SORTS, THEME_MODE, BG_MODE, FOLDER_STYLE, THEME_STYLE, CONTRAST, CORNERS, ICON_SHAPE, MOTION, VIEW_MODE, DATE_STYLE, SIZE_UNITS,
@@ -431,6 +433,8 @@ class SettingsRepository(private val context: Context) {
             folderColor = p[Keys.FOLDER_COLOR] ?: 0,
             folderImage = p[Keys.FOLDER_IMAGE] ?: "",
             folderTint = p[Keys.FOLDER_TINT] ?: false,
+            listIconDp = (p[Keys.LIST_ICON_DP] ?: 0).coerceIn(0, 96),
+            listRowPadDp = (p[Keys.LIST_ROW_PAD_DP] ?: -1).coerceIn(-1, 32),
         )
 
         private fun writeAppearance(p: MutablePreferences, a: AppearancePrefs) {
@@ -459,6 +463,8 @@ class SettingsRepository(private val context: Context) {
             p[Keys.FOLDER_COLOR] = a.folderColor
             p[Keys.FOLDER_IMAGE] = a.folderImage
             p[Keys.FOLDER_TINT] = a.folderTint
+            p[Keys.LIST_ICON_DP] = a.listIconDp
+            p[Keys.LIST_ROW_PAD_DP] = a.listRowPadDp
         }
 
         internal fun readList(p: Preferences) = ListPrefs(

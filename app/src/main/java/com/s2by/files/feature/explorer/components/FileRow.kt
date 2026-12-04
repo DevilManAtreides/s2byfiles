@@ -79,6 +79,7 @@ import com.s2by.files.ui.LocalSettings
 import com.s2by.files.ui.LocalUiDensity
 import com.s2by.files.ui.theme.FolderIcon
 import com.s2by.files.ui.theme.KindPalette
+import com.s2by.files.ui.theme.LocalAppearance
 import com.s2by.files.ui.theme.toShape
 import okio.Path.Companion.toPath
 
@@ -102,7 +103,10 @@ fun FileRow(
     val density = LocalUiDensity.current
     val settings = LocalSettings.current
     val list = settings.list
-    val iconSize = density.iconDp.dp
+    val appearance = LocalAppearance.current
+    val iconDp = if (appearance.listIconDp > 0) appearance.listIconDp else density.iconDp
+    val rowPadDp = if (appearance.listRowPadDp >= 0) appearance.listRowPadDp else density.rowPadDp
+    val iconSize = iconDp.dp
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.96f else 1f, motion.fastSpatialSpec(), label = "press")
@@ -136,13 +140,13 @@ fun FileRow(
                 if (a > 0f) drawRect(flashColor, alpha = a)
             }
             .fileGestures(interaction, onClick, onLongClick, onDragStart)
-            .padding(horizontal = 6.dp, vertical = density.rowPadDp.dp),
+            .padding(horizontal = 6.dp, vertical = rowPadDp.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DropHalo(look, drop.anchor) {
             Leading(item, selected, showThumbnail, iconSize, if (settings.behavior.iconTapSelects) onIconClick else null)
         }
-        Spacer(Modifier.width(if (density.iconDp <= 30) 8.dp else 10.dp))
+        Spacer(Modifier.width(if (iconDp <= 30) 8.dp else 10.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 isolated(Formatters.displayName(item.name, item.isDirectory, list.showExtensions)),

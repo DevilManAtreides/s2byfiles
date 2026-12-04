@@ -128,6 +128,25 @@ fun FileListPage(settings: StrataSettings, act: SettingsActions, onBack: () -> U
         SettingsGroup(stringResource(R.string.settings_group_layout)) {
             choice(tr(R.string.settings_view_as), ViewMode.entries, l.viewMode, { tr(it.label) }, { v -> act.list { it.copy(viewMode = v) } }, icon = Icons.Rounded.GridView)
             choice(tr(R.string.settings_density), UiDensity.entries, settings.uiDensity, { tr(it.label) }, { d -> act.run { setUiDensity(d) } }, icon = Icons.Rounded.ViewColumn)
+            slider(
+                "Icon size",
+                (if (settings.appearance.listIconDp > 0) settings.appearance.listIconDp else settings.uiDensity.iconDp).toFloat(),
+                24f..64f,
+                steps = 19,
+                valueLabel = { "${it.roundToInt()} dp" },
+                onChange = { v -> act.appearance { it.copy(listIconDp = v.roundToInt()) } },
+            )
+            slider(
+                "Row spacing",
+                (if (settings.appearance.listRowPadDp >= 0) settings.appearance.listRowPadDp else settings.uiDensity.rowPadDp).toFloat(),
+                0f..16f,
+                steps = 15,
+                valueLabel = { "${it.roundToInt()} dp" },
+                onChange = { v -> act.appearance { it.copy(listRowPadDp = v.roundToInt()) } },
+            )
+            if (settings.appearance.listIconDp > 0 || settings.appearance.listRowPadDp >= 0) {
+                link(title = "Reset sizes to the density preset") { act.appearance { it.copy(listIconDp = 0, listRowPadDp = -1) } }
+            }
             switch(tr(R.string.settings_wrap_names), l.wrapNames, { v -> act.list { it.copy(wrapNames = v) } }, summary = tr(R.string.settings_wrap_names_summary), icon = Icons.AutoMirrored.Rounded.WrapText)
         }
         SettingsGroup(stringResource(R.string.settings_group_files)) {
