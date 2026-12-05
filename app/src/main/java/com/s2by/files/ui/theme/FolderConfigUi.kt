@@ -12,6 +12,7 @@ import com.s2by.files.core.data.FolderConfigStore
 import com.s2by.files.core.model.BackgroundMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.s2by.files.core.util.PerfLog
 
 /** The settings stored inside a folder, or null if it has none. Loads off the main thread and refreshes when they change. */
 @Composable
@@ -23,7 +24,7 @@ fun rememberFolderConfig(path: String): FolderConfig? {
         } else if (FolderConfigStore.isCached(path)) {
             value = FolderConfigStore.cached(path)
         } else {
-            value = withContext(Dispatchers.IO) { FolderConfigStore.load(path) }
+            value = withContext(Dispatchers.IO) { PerfLog.time("folderConfig", path, minMs = 3) { FolderConfigStore.load(path) } }
         }
     }
     return state.value

@@ -12,6 +12,7 @@ import com.s2by.files.core.model.FileItem
 import com.s2by.files.core.remote.RemoteConnection
 import com.s2by.files.core.remote.RemoteUri
 import com.s2by.files.core.rename.RenameRule
+import com.s2by.files.core.util.PerfLog
 
 enum class Pane {
     LEFT, RIGHT;
@@ -142,12 +143,17 @@ data class ExplorerUiState(
     val inactive: Pane get() = active.other
 }
 
-fun visibleItems(pane: PaneState, settings: StrataSettings, query: String): List<FileItem> =
-    pane.items.asSequence()
+fun visibleItems(pane: PaneState, settings: StrataSettings, query: String): List<FileItem> {
+    val t0 = System.nanoTime()
+    val out = pane.items.asSequence()
         .filter { settings.showHidden || !it.isHidden }
         .filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
         .sortedWith(settings.sortFor(pane.path).comparator())
         .toList()
+    val ms = (System.nanoTime() - t0) / 1_000_000
+    if (ms >= 1) PerfLog.i("visibleItems", "filter+sort ${out.size}/${pane.items.size} items ${ms}ms")
+    return out
+}
 
 fun directionOf(from: String, to: String): NavDirection = when {
     from == to -> NavDirection.NONE

@@ -21,11 +21,13 @@ import com.s2by.files.core.util.Formatters
 import com.s2by.files.core.vault.Vault
 import com.s2by.files.ui.i18n.AppLocales
 import com.s2by.files.ui.security.AppLock
+import com.s2by.files.core.util.PerfLog
 
 class StrataApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        PerfLog.init(this)
         AppLocales.install(this)
         Formatters.locale = resources.configuration.locales[0]
         Vault.init(filesDir, cacheDir)
@@ -34,6 +36,7 @@ class StrataApp : Application(), SingletonImageLoader.Factory {
         SafFileSystem.appContext = this
         runCatching { ShizukuManager.init(this) }
         runCatching { UiSounds.device = SoundPoolDevice(this).also { it.trackActivities(this) } }
+        PerfLog.i("startup", "Application.onCreate done")
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =

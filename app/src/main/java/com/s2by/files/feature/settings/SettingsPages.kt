@@ -110,6 +110,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Share
+import com.s2by.files.core.util.PerfLog
+import com.s2by.files.ui.rememberTextClipboard
 
 @StringRes
 private fun SortBy.label(): Int = when (this) {
@@ -641,6 +646,7 @@ private fun components(): List<Pair<String, String>> = listOf(
 @Composable
 fun AboutPage(onBack: () -> Unit) {
     val context = LocalContext.current
+    val clipboard = rememberTextClipboard()
     val icon = remember { runCatching { context.packageManager.getApplicationIcon(context.packageName).toBitmap(192, 192).asImageBitmap() }.getOrNull() }
     SettingsPageScaffold(stringResource(R.string.settings_page_about), onBack) {
         Row(Modifier.fillMaxWidth().padding(top = 16.dp, start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -665,6 +671,14 @@ fun AboutPage(onBack: () -> Unit) {
         }
         SettingsGroup(stringResource(R.string.settings_group_device)) {
             link(tr(R.string.settings_device_android, Build.VERSION.RELEASE, Build.VERSION.SDK_INT), summary = "${Build.MANUFACTURER} ${Build.MODEL}", icon = Icons.Rounded.PhoneAndroid, chevron = false) {}
+        }
+        SettingsGroup(
+            "Diagnostics",
+            footer = "Logs slow frames, startup steps and how long folders take to load. Open a folder and scroll until it stutters, then share the log.",
+        ) {
+            link("Share performance log", summary = PerfLog.summary(), icon = Icons.Rounded.Share, chevron = false) { PerfLog.share(context) }
+            link("Copy recent log lines", summary = "Last 400 lines", icon = Icons.Rounded.ContentCopy, chevron = false) { clipboard.setText(PerfLog.copyText()) }
+            link("Clear log", icon = Icons.Rounded.DeleteSweep, chevron = false) { PerfLog.clear() }
         }
         SettingsGroup(stringResource(R.string.settings_group_components), footer = stringResource(R.string.settings_components_footer)) {
             components().forEach { (name, license) -> link(name, summary = license, chevron = false) {} }

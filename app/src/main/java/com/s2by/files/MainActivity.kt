@@ -39,7 +39,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import com.s2by.files.ui.theme.StrataTheme
+import com.s2by.files.ui.theme.glassSource
 import com.s2by.files.ui.theme.appBackground
+import com.s2by.files.core.util.PerfLog
 
 class MainActivity : FragmentActivity() {
 
@@ -84,6 +86,8 @@ class MainActivity : FragmentActivity() {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        PerfLog.i("startup", "MainActivity.onCreate")
+        PerfLog.watchFrames(this)
         DeviceAuth.attach(this)
         Formatters.locale = resources.configuration.locales[0]
         L10n.source = AndroidStrings(applicationContext.createConfigurationContext(resources.configuration))
@@ -93,7 +97,7 @@ class MainActivity : FragmentActivity() {
         val startPath2 = if (BuildConfig.DEBUG) intent?.getStringExtra(EXTRA_PATH_OTHER) else null
 
         val settingsFlow = settingsRepo.settings.catch { emit(StrataSettings()) }
-        val initial = runBlocking { withTimeoutOrNull(500) { settingsFlow.first() } } ?: StrataSettings()
+        val initial = PerfLog.time("startup", "settings load (blocks main thread)") { runBlocking { withTimeoutOrNull(500) { settingsFlow.first() } } } ?: StrataSettings()
         if (initial.security.secureScreen) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         AppLock.apply(initial.security)
         applySecurity(initial.security.appLock)
@@ -120,7 +124,7 @@ class MainActivity : FragmentActivity() {
             Formatters.solarHijri = settings.list.persianCalendar
             val scope = rememberCoroutineScope()
             StrataTheme(appearance = settings.appearance) {
-                Surface(Modifier.fillMaxSize().appBackground(), color = MaterialTheme.colorScheme.background) {
+                Surface(Modifier.fillMaxSize().glassSource().appBackground(), color = MaterialTheme.colorScheme.background) {
                     CompositionLocalProvider(LocalUiDensity provides settings.uiDensity, LocalSettings provides settings) {
                         AppLockGate(onTurnOff = { scope.launch { settingsRepo.editSecurity { it.copy(appLock = false) } } }) {
                             AppShell(

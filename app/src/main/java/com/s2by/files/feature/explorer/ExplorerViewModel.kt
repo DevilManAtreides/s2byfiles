@@ -99,6 +99,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.s2by.files.core.util.PerfLog
 
 class ExplorerViewModel(
     app: Application,
@@ -122,7 +123,7 @@ class ExplorerViewModel(
 
     private val lister = DirectoryLister(
         storageRoot = rootPath,
-        local = { p -> withContext(Dispatchers.IO) { File(p).takeIf { it.isDirectory }?.listFiles()?.map { FileItem.of(it) } } },
+        local = { p -> withContext(Dispatchers.IO) { File(p).takeIf { it.isDirectory }?.let { d -> PerfLog.listDir(d) } } },
         root = { p -> privilegedAccess()?.let { a -> withContext(Dispatchers.IO) { a.list(p) } } },
         missing = { p -> isMissing(p) },
         fallback = { p -> if (p == "/") withContext(Dispatchers.IO) { TopLevel.probe() } else null },
@@ -283,6 +284,7 @@ class ExplorerViewModel(
         navJobs[pane]?.cancel()
         updatePane(pane) { it.copy(loading = true) }
         navJobs[pane] = viewModelScope.launch {
+            val navStart = System.nanoTime()
             var opened = path
             val listing = try {
                 listFirst(listOf(path) + fallbacks) { opened = it }
@@ -319,6 +321,7 @@ class ExplorerViewModel(
                     revealSeq = if (reveal.isEmpty()) p.revealSeq else p.revealSeq + 1,
                 )
             }
+            PerfLog.i("navigate", "$opened items=${items.size} total=${(System.nanoTime() - navStart) / 1_000_000}ms (list + state update)")
             refreshMountState(pane, opened, listing.viaRoot)
         }
     }

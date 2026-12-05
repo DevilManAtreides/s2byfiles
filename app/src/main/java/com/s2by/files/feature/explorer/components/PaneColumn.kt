@@ -109,6 +109,9 @@ import com.s2by.files.ui.expressive.ArtTone
 import com.s2by.files.ui.expressive.ExpressiveEmptyState
 import com.s2by.files.ui.expressive.HeroShapes
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.runtime.snapshotFlow
+import com.s2by.files.core.util.PerfLog
 
 private data class FolderPage(
     val path: String,
@@ -283,6 +286,7 @@ private fun FolderList(
     DisposableEffect(folder.path) {
         onDispose { scrollMemory[folder.path] = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
     }
+    LogScrolling("list ${folder.path} (${folder.items.size} items)", listState)
 
     var flash by remember(folder.path) {
         mutableStateOf(if (folder.cameFrom != null) Flash(setOf(folder.cameFrom), seq = 1, pulses = 1) else Flash.NONE)
@@ -393,6 +397,7 @@ private fun FolderGrid(
     DisposableEffect(folder.path) {
         onDispose { scrollMemory[folder.path] = gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
     }
+    LogScrolling("grid ${folder.path} (${folder.items.size} items)", gridState)
     var flash by remember(folder.path) {
         mutableStateOf(if (folder.cameFrom != null) Flash(setOf(folder.cameFrom), seq = 1, pulses = 1) else Flash.NONE)
     }
@@ -664,3 +669,11 @@ private class DragLinks(val drag: FileDragState?, val pane: Pane, val folder: Fo
 @Composable
 private fun rememberDragLinks(drag: FileDragState?, pane: Pane, folder: FolderPage, selected: Set<String>): DragLinks =
     DragLinks(drag, pane, folder, selected)
+
+/** Tells the performance log when this list starts and stops scrolling. */
+@Composable
+private fun LogScrolling(name: String, state: ScrollableState) {
+    LaunchedEffect(state) {
+        snapshotFlow { state.isScrollInProgress }.collect { PerfLog.scrolling(name, it) }
+    }
+}
