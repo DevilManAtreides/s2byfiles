@@ -95,6 +95,8 @@ import com.s2by.files.ui.rememberSheetState
 import com.s2by.files.ui.rememberTextClipboard
 import java.io.File
 import kotlinx.coroutines.launch
+import com.s2by.files.ui.theme.glassDialog
+import com.s2by.files.ui.theme.glassSheet
 
 @Composable
 fun TermuxSetupStep(state: TermuxUiState, session: TermuxSession) {
@@ -287,7 +289,7 @@ private fun RunSheetFrame(
         session.refresh()
         onPauseOrDispose { }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberSheetState()) {
+    ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = onDismiss, sheetState = rememberSheetState()) {
         Column(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp)
                 .verticalScroll(rememberScrollState()),
@@ -449,6 +451,7 @@ private fun RunCommandDialog(
     var chosen by remember { mutableStateOf(initialScope) }
     val ready = text.text.isNotBlank()
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.termux_run_command)) },
         text = {
@@ -521,6 +524,7 @@ fun TerminalGate(session: TermuxSession, snackbar: SnackbarHostState) {
             onPauseOrDispose { }
         }
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = session::cancelTerminal,
             title = { Text(if (state.terminalIsSsh) stringResource(R.string.termux_ssh_opens) else stringResource(R.string.termux_terminal_opens)) },
             text = { TermuxSetupStep(state, session) },
@@ -539,6 +543,7 @@ fun TerminalGate(session: TermuxSession, snackbar: SnackbarHostState) {
 @Composable
 private fun SshMissingDialog(session: TermuxSession) {
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = session::dismissSsh,
         title = { Text(stringResource(R.string.termux_openssh_missing)) },
         text = { Text(stringResource(R.string.termux_openssh_body)) },

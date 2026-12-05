@@ -128,6 +128,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.s2by.files.ui.theme.glassBlur
 import com.s2by.files.ui.theme.glassTopBarColors
+import com.s2by.files.ui.theme.glassDialog
+import com.s2by.files.ui.theme.glassSheet
 
 @Composable
 fun DexScreen(
@@ -187,6 +189,7 @@ fun DexScreen(
 
     if (s.apkNeedsSigning && s.build == null) {
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = vm::acknowledgeApkSigning,
             title = { Text(stringResource(R.string.dex_apk_rebuilt)) },
             text = { Text(stringResource(R.string.dex_apk_rebuilt_text)) },
@@ -602,7 +605,7 @@ private fun ClassPage(s: DexUiState, vm: DexViewModel, snackbar: SnackbarHostSta
 private fun MembersSheet(members: List<ClassMember>, onDismiss: () -> Unit, onPick: (ClassMember) -> Unit) {
     var filter by remember { mutableStateOf("") }
     val shown = remember(members, filter) { if (filter.isBlank()) members else members.filter { it.label.contains(filter.trim(), ignoreCase = true) } }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberSheetState()) {
+    ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = onDismiss, sheetState = rememberSheetState()) {
         Column(Modifier.fillMaxWidth().testTag("dex-members")) {
             Text(
                 pluralStringResource(R.plurals.dex_member_count, members.size, members.size),

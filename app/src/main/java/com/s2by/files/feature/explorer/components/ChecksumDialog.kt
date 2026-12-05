@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
+import com.s2by.files.ui.theme.glassDialog
 
 @Composable
 fun ChecksumDialog(item: FileItem, onDismiss: () -> Unit) {
@@ -53,6 +54,7 @@ fun ChecksumDialog(item: FileItem, onDismiss: () -> Unit) {
     }
 
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } },
         title = { Text(stringResource(R.string.explorer_checksums)) },

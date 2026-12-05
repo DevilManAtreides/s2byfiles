@@ -50,6 +50,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.s2by.files.ui.theme.glassDialog
 
 /** Per-folder settings: sorting, background and icon. Saved inside the folder itself. */
 @Composable
@@ -60,6 +61,7 @@ fun FolderSettingsDialog(path: String, onDismiss: () -> Unit) {
     val initial = loaded
     if (initial == null) {
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = onDismiss,
             confirmButton = {},
             title = { Text("Folder settings") },
@@ -110,6 +112,7 @@ private fun FolderSettingsContent(path: String, initial: FolderConfig, onDismiss
     }
 
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text("Folder settings") },
         text = {

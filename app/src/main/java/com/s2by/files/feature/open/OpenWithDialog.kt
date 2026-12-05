@@ -83,6 +83,7 @@ import com.s2by.files.ui.rememberSheetState
 import com.s2by.files.ui.theme.toShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.s2by.files.ui.theme.glassSheet
 
 val Opener.icon: ImageVector
     get() = when (this) {
@@ -148,7 +149,7 @@ fun OpenWithDialog(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberSheetState(),
-        modifier = Modifier.testTag("open-with"),
+        modifier = Modifier.glassSheet().testTag("open-with"),
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 16.dp)) {

@@ -46,6 +46,7 @@ import com.s2by.files.feature.keys.keyDescription
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.s2by.files.ui.theme.glassDialog
 
 sealed interface SignRequest {
     val options: SignOptions
@@ -105,6 +106,7 @@ fun SignApkDialog(item: FileItem, onConfirm: (SignRequest) -> Unit, onDismiss: (
     }
 
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.common_sign_apk)) },
         text = {

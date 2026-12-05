@@ -51,6 +51,8 @@ import com.s2by.files.core.bookmarks.Bookmarks
 import com.s2by.files.ui.asPath
 import com.s2by.files.ui.expressive.ArtTone
 import com.s2by.files.ui.expressive.ExpressiveEmptyState
+import com.s2by.files.ui.theme.glassDialog
+import com.s2by.files.ui.theme.glassSheet
 
 class BookmarkActions(
     val onOpen: (Bookmark) -> Unit,
@@ -72,7 +74,7 @@ fun BookmarksSheet(bookmarks: List<Bookmark>, actions: BookmarkActions, onDismis
     val groups = Bookmarks.groups(bookmarks).filter { g -> g == Bookmarks.DEFAULT_GROUP || bookmarks.any { it.group == g } }
     val showHeaders = groups.size > 1
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = onDismiss) {
         Row(
             Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -223,6 +225,7 @@ fun BookmarkEditDialog(bookmark: Bookmark, groups: List<String>, onSave: (Bookma
     var group by remember { mutableStateOf(bookmark.group) }
     val valid = name.isNotBlank() && path.isNotBlank()
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.explorer_edit_bookmark)) },
         text = {

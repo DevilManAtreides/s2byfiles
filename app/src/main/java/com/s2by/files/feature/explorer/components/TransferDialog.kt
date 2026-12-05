@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.s2by.files.R
 import com.s2by.files.core.fs.Conflict
+import com.s2by.files.ui.theme.glassDialog
 
 @Composable
 fun TransferDialog(
@@ -36,6 +37,7 @@ fun TransferDialog(
 ) {
     var conflict by remember { mutableStateOf(Conflict.KEEP_BOTH) }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.explorer_name_conflict)) },
         text = {

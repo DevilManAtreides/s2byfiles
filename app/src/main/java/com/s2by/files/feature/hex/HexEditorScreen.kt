@@ -93,6 +93,7 @@ import com.s2by.files.ui.expressive.HeroShapes
 import com.s2by.files.ui.rememberTextClipboard
 import com.s2by.files.ui.theme.glassBlur
 import com.s2by.files.ui.theme.glassTopBarColors
+import com.s2by.files.ui.theme.glassDialog
 
 private sealed interface HexDialog {
     data object None : HexDialog
@@ -558,6 +559,7 @@ private fun OffsetDialog(
     val values = remember { mutableStateOf(List(fields.size) { "" }) }
     val parsed = values.value.map { HexCodec.parseOffset(it, hex) }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -591,6 +593,7 @@ private fun OffsetDialog(
 @Composable
 private fun ChoiceDialog(title: String, options: List<String>, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

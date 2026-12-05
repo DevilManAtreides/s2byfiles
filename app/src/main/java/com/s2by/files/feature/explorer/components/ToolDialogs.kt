@@ -70,6 +70,7 @@ import com.s2by.files.core.tools.FileSplitter
 import com.s2by.files.core.tools.SplitMethod
 import com.s2by.files.core.util.Formatters
 import com.s2by.files.core.util.NaturalOrder
+import com.s2by.files.ui.theme.glassDialog
 
 @Composable
 private fun CheckRow(label: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
@@ -165,6 +166,7 @@ fun CreateArchiveDialog(
     val canEncryptNames = format == ArchiveFormat.SEVEN_Z && password.isNotEmpty()
 
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.explorer_create_archive)) },
         text = {
@@ -237,6 +239,7 @@ fun PasswordDialog(title: String, fileName: String, wrong: Boolean, onConfirm: (
     AutoFocus(focus)
     val submit = { if (password.isNotEmpty()) onConfirm(password.toCharArray()) }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -262,6 +265,7 @@ fun EncryptDialog(item: FileItem, onConfirm: (CharArray) -> Unit, onDismiss: () 
     AutoFocus(focus)
     val submit = { if (password.isNotEmpty() && password == confirm) onConfirm(password.toCharArray()) }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.explorer_encrypt_file)) },
         text = {
@@ -289,6 +293,7 @@ fun CreateLinkDialog(items: List<FileItem>, defaultParent: String, onConfirm: (p
     val nameError = single?.let { FileOperations.validateName(name) }
     val valid = parent.isNotBlank() && (single == null || (nameError == null && target.isNotBlank()))
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.explorer_create_link)) },
         text = {
@@ -336,6 +341,7 @@ fun SplitDialog(item: FileItem, onConfirm: (SplitMethod, String) -> Unit, onDism
         else -> null
     }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.explorer_split_file)) },
         text = {
@@ -397,6 +403,7 @@ fun MergeDialog(parts: List<FileItem>, existingNames: Set<String>, onConfirm: (L
         else -> null
     }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (asPdf) R.string.explorer_merge_pdf_title else R.string.explorer_merge_title)) },
         text = {

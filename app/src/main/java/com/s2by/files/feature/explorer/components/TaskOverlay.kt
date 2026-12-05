@@ -13,11 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.s2by.files.feature.explorer.TaskState
+import com.s2by.files.ui.theme.glassDialog
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TaskOverlay(task: TaskState) {
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = {  },
         confirmButton = {},
         title = { Text(task.title) },

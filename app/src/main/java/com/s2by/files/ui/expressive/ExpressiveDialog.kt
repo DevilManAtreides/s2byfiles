@@ -37,6 +37,7 @@ import com.s2by.files.core.model.MotionStyle
 import com.s2by.files.core.sound.UiSound
 import com.s2by.files.core.sound.UiSounds
 import com.s2by.files.ui.theme.LocalAppearance
+import com.s2by.files.ui.theme.glassDialog
 
 const val EXPRESSIVE_DIALOG_TAG = "expressive-dialog"
 
@@ -70,7 +71,8 @@ fun ExpressiveDialog(
                 .graphicsLayer {
                     scaleX = entrance.value
                     scaleY = entrance.value
-                },
+                }
+                .glassDialog(),
             shape = AlertDialogDefaults.shape,
             color = AlertDialogDefaults.containerColor,
             tonalElevation = AlertDialogDefaults.TonalElevation,

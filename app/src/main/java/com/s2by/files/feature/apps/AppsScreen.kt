@@ -86,6 +86,8 @@ import com.s2by.files.core.apk.AppSigners
 import com.s2by.files.feature.keys.CertificateDetails
 import com.s2by.files.ui.theme.glassBlur
 import com.s2by.files.ui.theme.glassTopBarColors
+import com.s2by.files.ui.theme.glassDialog
+import com.s2by.files.ui.theme.glassSheet
 
 data class AppsActions(
     val onBack: () -> Unit,
@@ -339,7 +341,7 @@ private fun SignatureSheet(
     val debugNote = stringResource(R.string.apps_note_debug)
     val multipleNote = stringResource(R.string.apps_note_multiple)
     val rotatedNote = stringResource(R.string.apps_note_rotated)
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag("signature-sheet")) {
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.glassSheet().testTag("signature-sheet")) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             Text(stringResource(R.string.apk_signature), style = MaterialTheme.typography.titleLarge)
             Text(app.label + separator() + app.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -388,7 +390,7 @@ private fun AppSheet(
     val context = LocalContext.current
     val clipboard = rememberTextClipboard()
     val bitmap by produceState<ImageBitmap?>(null, app.packageName) { value = icon(app.packageName)?.asImageBitmap() }
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag("app-sheet")) {
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.glassSheet().testTag("app-sheet")) {
         Column(Modifier.padding(bottom = 24.dp)) {
             Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 bitmap?.let { Image(it, contentDescription = null, modifier = Modifier.size(48.dp)) }
@@ -428,6 +430,7 @@ private fun ExtractSettingsDialog(dir: String, pattern: String, onSave: (String,
     var d by remember { mutableStateOf(dir) }
     var p by remember { mutableStateOf(pattern) }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.apps_extract_apk)) },
         text = {

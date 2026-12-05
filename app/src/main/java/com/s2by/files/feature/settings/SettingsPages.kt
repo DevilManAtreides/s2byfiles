@@ -115,6 +115,7 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Share
 import com.s2by.files.core.util.PerfLog
 import com.s2by.files.ui.rememberTextClipboard
+import com.s2by.files.ui.theme.glassDialog
 
 @StringRes
 private fun SortBy.label(): Int = when (this) {
@@ -569,6 +570,7 @@ fun BackupPage(act: SettingsActions, activeFolder: String, onBack: () -> Unit) {
     importing?.let { read ->
         val name = importName
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = { importing = null },
             title = { Text(stringResource(R.string.settings_restore_title)) },
             text = { Text(if (name != null) stringResource(R.string.settings_restore_body, name) else stringResource(R.string.settings_restore_body_unnamed)) },
@@ -578,6 +580,7 @@ fun BackupPage(act: SettingsActions, activeFolder: String, onBack: () -> Unit) {
     }
     if (resetting) {
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = { resetting = false },
             title = { Text(stringResource(R.string.settings_reset_title)) },
             text = { Text(stringResource(R.string.settings_reset_body)) },
@@ -697,6 +700,7 @@ fun TextSettingDialog(
 ) {
     var text by remember { mutableStateOf(initial) }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

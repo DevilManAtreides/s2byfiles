@@ -98,6 +98,8 @@ import com.s2by.files.ui.expressive.HeroShapes
 import com.s2by.files.ui.rememberSheetState
 import com.s2by.files.ui.theme.glassBlur
 import com.s2by.files.ui.theme.glassTopBarColors
+import com.s2by.files.ui.theme.glassDialog
+import com.s2by.files.ui.theme.glassSheet
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -191,7 +193,7 @@ fun ArscEditorScreen(
     }
 
     s.sheet?.let { res ->
-        ModalBottomSheet(onDismissRequest = { vm.openSheet(null) }, sheetState = rememberSheetState()) {
+        ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = { vm.openSheet(null) }, sheetState = rememberSheetState()) {
             ValuesSheet(res) { value -> editing = res to value }
         }
     }
@@ -238,6 +240,7 @@ fun ArscEditorScreen(
 
     if (s.apkNeedsSigning && s.build == null) {
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = { vm.acknowledgeSigning(); if (leaveAfterSign) onBack() },
             title = { Text(stringResource(R.string.archive_apk_modified)) },
             text = { Text(stringResource(R.string.arsc_apk_changed, s.archiveName.orEmpty())) },
@@ -335,6 +338,7 @@ private fun EditValueDialog(
     val isString = value.valueType == "STRING"
     val isColor = value.valueType.startsWith("COLOR")
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnClickOutside = false),
         title = { Text(resource.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },

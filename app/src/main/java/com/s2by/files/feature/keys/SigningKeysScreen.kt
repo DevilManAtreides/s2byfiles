@@ -74,6 +74,8 @@ import com.s2by.files.feature.explorer.components.PasswordField
 import java.io.File
 import com.s2by.files.ui.theme.glassBlur
 import com.s2by.files.ui.theme.glassTopBarColors
+import com.s2by.files.ui.theme.glassDialog
+import com.s2by.files.ui.theme.glassSheet
 
 private const val PK8_PAIR = "pk8 + x509.pem"
 
@@ -158,7 +160,7 @@ fun SigningKeysScreen(
     }
 
     sheet?.let { k ->
-        ModalBottomSheet(onDismissRequest = { sheet = null }, modifier = Modifier.testTag("key-sheet")) {
+        ModalBottomSheet(onDismissRequest = { sheet = null }, modifier = Modifier.glassSheet().testTag("key-sheet")) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(k.name, style = MaterialTheme.typography.titleLarge)
                 CertificateDetails(k.certificate)
@@ -190,6 +192,7 @@ fun SigningKeysScreen(
         is KeysDialog.Rename -> {
             var name by remember { mutableStateOf(d.key.name) }
             AlertDialog(
+                modifier = Modifier.glassDialog(),
                 onDismissRequest = { dialog = null },
                 title = { Text(stringResource(R.string.keys_rename_title)) },
                 text = { OutlinedTextField(name, { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
@@ -198,6 +201,7 @@ fun SigningKeysScreen(
             )
         }
         is KeysDialog.Delete -> AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = { dialog = null },
             title = { Text(stringResource(R.string.keys_delete_title, d.key.name)) },
             text = { Text(stringResource(R.string.keys_delete_body)) },
@@ -215,6 +219,7 @@ private fun GenerateKeyDialog(onGenerate: (name: String, identity: KeyIdentity) 
     var years by remember { mutableStateOf("30") }
     var algorithm by remember { mutableStateOf("RSA 2048") }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.keys_generate_key)) },
         text = {
@@ -260,6 +265,7 @@ private fun ExportKeyDialog(
         else -> null
     }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.keys_export_as, format.label)) },
         text = {

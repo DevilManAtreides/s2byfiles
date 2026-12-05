@@ -67,6 +67,7 @@ import com.s2by.files.ui.rememberSheetState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.s2by.files.ui.theme.glassSheet
 
 @Composable
 fun rememberMediaController(): MediaController? {
@@ -118,7 +119,7 @@ fun MusicPlayerSheet(path: String, showHidden: Boolean, onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberSheetState(),
-        modifier = Modifier.testTag("music-player"),
+        modifier = Modifier.glassSheet().testTag("music-player"),
     ) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),

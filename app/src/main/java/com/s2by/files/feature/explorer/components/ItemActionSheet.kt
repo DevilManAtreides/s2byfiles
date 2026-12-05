@@ -64,6 +64,7 @@ import com.s2by.files.core.util.Formatters
 import com.s2by.files.ui.icon
 import okio.Path.Companion.toPath
 import com.s2by.files.core.vault.Vault
+import com.s2by.files.ui.theme.glassSheet
 
 class ItemActions(
     val onSelect: () -> Unit,
@@ -147,7 +148,7 @@ fun ItemActionSheet(
     val primary = layout.zones[0].filter { it.available(context) }.map(::entry)
     val groups = SheetGroup.entries.map { g -> g to layout.zones[1].filter { it.group == g && it.available(context) }.map(::entry) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag("item-sheet")) {
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.glassSheet().testTag("item-sheet")) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Header(item, kind, local, onCustomize)
             if (primary.isNotEmpty()) {

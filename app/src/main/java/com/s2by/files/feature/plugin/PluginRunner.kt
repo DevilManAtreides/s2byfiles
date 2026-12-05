@@ -47,6 +47,8 @@ import com.s2by.files.core.plugin.PluginInfo
 import com.s2by.files.core.plugin.PluginTrust
 import com.s2by.files.core.util.Formatters
 import com.s2by.files.ui.rememberTextClipboard
+import com.s2by.files.ui.theme.glassDialog
+import com.s2by.files.ui.theme.glassSheet
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -69,7 +71,7 @@ fun PluginRunner(vm: PluginRunViewModel, onSave: (PluginStep.Ready, replace: Boo
 
     when (val s = step) {
         PluginStep.Idle -> Unit
-        is PluginStep.Choose -> ModalBottomSheet(onDismissRequest = vm::dismiss) {
+        is PluginStep.Choose -> ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = vm::dismiss) {
             Column(Modifier.padding(bottom = 24.dp).testTag("plugin-choose")) {
                 Text(stringResource(R.string.plugin_for, s.name), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
                 HorizontalDivider()
@@ -86,6 +88,7 @@ fun PluginRunner(vm: PluginRunViewModel, onSave: (PluginStep.Ready, replace: Boo
             }
         }
         is PluginStep.Confirm -> AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = vm::dismiss,
             icon = { Icon(Icons.Rounded.Extension, contentDescription = null) },
             title = { Text(if (s.trust == PluginTrust.CHANGED) stringResource(R.string.plugin_changed_title, s.plugin.label) else stringResource(R.string.plugin_run_title, s.plugin.label)) },
@@ -112,12 +115,14 @@ fun PluginRunner(vm: PluginRunViewModel, onSave: (PluginStep.Ready, replace: Boo
             dismissButton = { TextButton(onClick = vm::dismiss) { Text(stringResource(R.string.common_cancel)) } },
         )
         is PluginStep.Running -> AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = {},
             title = { Text(s.plugin.label) },
             text = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) { LoadingIndicator(); Text(stringResource(R.string.plugin_working)) } },
             confirmButton = {},
         )
         is PluginStep.Said -> AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = vm::dismiss,
             title = { Text(s.plugin.label) },
             text = { SelectionContainer { Text(s.message, modifier = Modifier.verticalScroll(rememberScrollState()).testTag("plugin-message")) } },
@@ -126,6 +131,7 @@ fun PluginRunner(vm: PluginRunViewModel, onSave: (PluginStep.Ready, replace: Boo
         )
         is PluginStep.Ready -> ReadyDialog(s, vm, onSave, onCopy = { clipboard.setText(it) })
         is PluginStep.Failed -> AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = vm::dismiss,
             title = { Text(stringResource(R.string.plugin_plugin)) },
             text = { Text(s.message, modifier = Modifier.testTag("plugin-failed")) },
@@ -164,6 +170,7 @@ private fun ReadyDialog(s: PluginStep.Ready, vm: PluginRunViewModel, onSave: (Pl
     val original = vm.item?.name
     if (confirmReplace) {
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = { confirmReplace = false },
             title = { Text(if (original != null) stringResource(R.string.plugin_replace_title, original) else stringResource(R.string.plugin_replace_title_file)) },
             text = { Text(stringResource(R.string.plugin_replace_body, s.plugin.label)) },
@@ -177,6 +184,7 @@ private fun ReadyDialog(s: PluginStep.Ready, vm: PluginRunViewModel, onSave: (Pl
         return
     }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = vm::dismiss,
         title = { Text(s.plugin.label) },
         text = {

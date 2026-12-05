@@ -90,6 +90,7 @@ import com.s2by.files.ui.expressive.ExpressiveEmptyState
 import kotlinx.coroutines.launch
 import com.s2by.files.ui.theme.glassBlur
 import com.s2by.files.ui.theme.glassTopBarColors
+import com.s2by.files.ui.theme.glassDialog
 
 data class ArchiveActions(
     val onBack: () -> Unit,
@@ -266,6 +267,7 @@ fun ArchiveScreen(
 
     s.encodeError?.takeIf { s.build == null }?.let { err ->
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = vm::dismissEncodeError,
             title = { Text(stringResource(R.string.archive_couldnt_save, err.entry.substringAfterLast('/'))) },
             text = {
@@ -310,6 +312,7 @@ fun ArchiveScreen(
             onDismiss = { dialog = ArchiveDialog.None },
         )
         is ArchiveDialog.Delete -> AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = { dialog = ArchiveDialog.None },
             title = { Text(stringResource(R.string.archive_delete_title)) },
             text = { Text(pluralStringResource(R.plurals.archive_delete_text, d.paths.size, d.paths.size, s.name)) },
@@ -336,6 +339,7 @@ fun ArchiveScreen(
             },
         )
         ArchiveDialog.LeaveApk -> AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = { dialog = ArchiveDialog.None },
             title = { Text(stringResource(R.string.archive_apk_modified)) },
             text = { Text(stringResource(R.string.archive_apk_modified_text)) },
@@ -460,6 +464,7 @@ private fun ModifiedDialog(
 ) {
     if (!canUpdate) {
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = onIgnore,
             title = { Text(stringResource(R.string.archive_cant_update_title)) },
             text = { Text(stringResource(R.string.archive_cant_update_text)) },
@@ -469,6 +474,7 @@ private fun ModifiedDialog(
         return
     }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = { },
         title = { Text(stringResource(R.string.archive_update_title)) },
         text = {
@@ -509,6 +515,7 @@ private fun ExtractDialog(
     var choice by remember { mutableStateOf(0) }
     var dest by remember { mutableStateOf(options[0].second) }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(if (count == 0) stringResource(R.string.archive_extract_all) else pluralStringResource(R.plurals.archive_extract_items, count, count)) },
         text = {

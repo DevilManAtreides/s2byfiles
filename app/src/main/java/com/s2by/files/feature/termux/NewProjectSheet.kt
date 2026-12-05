@@ -48,6 +48,7 @@ import com.s2by.files.core.termux.TermuxProjects
 import com.s2by.files.core.termux.TermuxSession
 import com.s2by.files.ui.rememberSheetState
 import java.io.File
+import com.s2by.files.ui.theme.glassSheet
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -68,7 +69,7 @@ fun NewProjectSheet(parentDir: String, session: TermuxSession, onCreated: (Strin
     }
     DisposableEffect(Unit) { onDispose { session.clearCreateError() } }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberSheetState()) {
+    ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = onDismiss, sheetState = rememberSheetState()) {
         Column(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp)
                 .verticalScroll(rememberScrollState()).testTag("new_project"),

@@ -89,6 +89,8 @@ import com.s2by.files.ui.asPath
 import com.s2by.files.ui.rememberSheetState
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.s2by.files.ui.theme.glassDialog
+import com.s2by.files.ui.theme.glassSheet
 
 @Composable
 fun PasswordDialog(wrong: Boolean, onOpen: (String) -> Unit, onCancel: () -> Unit) {
@@ -96,6 +98,7 @@ fun PasswordDialog(wrong: Boolean, onOpen: (String) -> Unit, onCancel: () -> Uni
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onCancel,
         icon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
         title = { Text(stringResource(R.string.pdf_password_title)) },
@@ -149,6 +152,7 @@ fun GoToPageDialog(count: Int, labels: List<String?>, current: Int, onGo: (Int) 
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val target = PageInput.parse(text, count, labels)
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.pdf_go_to_page)) },
         text = {
@@ -172,6 +176,7 @@ fun GoToPageDialog(count: Int, labels: List<String?>, current: Int, onGo: (Int) 
 @Composable
 fun LinkDialog(uri: String, onOpen: () -> Unit, onCopy: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.pdf_open_link_title)) },
         text = { Text(uri, style = MaterialTheme.typography.bodyMedium.asPath(), maxLines = 6, overflow = TextOverflow.Ellipsis) },
@@ -220,6 +225,7 @@ fun InfoDialog(title: String, path: String?, meta: PdfMeta, pageCount: Int, widt
         add(stringResource(R.string.pdf_info_tagged) to if (meta.tagged) yes else no)
     }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.pdf_document_info)) },
         text = {
@@ -272,7 +278,7 @@ fun ContentsSheet(
     var tab by remember { mutableIntStateOf(if (doc.outline.isEmpty()) 1 else 0) }
     val version by images.version.collectAsState()
     DisposableEffect(Unit) { onDispose { images.wantThumbs(emptyList()) } }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+    ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = onDismiss, sheetState = sheet) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f)) {
             PrimaryTabRow(selectedTabIndex = tab) {
                 Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.pdf_tab_contents)) }, modifier = Modifier.testTag("tab_contents"))
@@ -406,7 +412,7 @@ fun SearchResultsSheet(
     onDismiss: () -> Unit,
 ) {
     val sheet = rememberSheetState(skipPartiallyExpanded = false)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+    ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = onDismiss, sheetState = sheet) {
         Column(Modifier.fillMaxWidth()) {
             Text(
                 when {

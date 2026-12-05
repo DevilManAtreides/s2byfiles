@@ -39,6 +39,13 @@ import com.s2by.files.core.model.AppearancePrefs
 import com.s2by.files.core.model.BackgroundMode
 import kotlin.math.max
 import kotlin.math.roundToInt
+import android.view.View
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.platform.LocalView
 
 /*
  * "Glass blur": every container turns translucent and shows a blurred version of what is behind it.
@@ -62,6 +69,9 @@ class GlassBackdrop {
 
     /** Window position of the node that made [layer]. */
     var sourceOrigin: Offset = Offset.Zero
+
+    /** Screen position of the node that made [layer]. Comparable across windows, which dialogs and sheets need. */
+    var sourceScreenOrigin: Offset = Offset.Zero
 
     /** True while [layer] is being recorded. Glass parts draw nothing then, so they never blur themselves. */
     var recording: Boolean = false
@@ -87,6 +97,13 @@ fun ColorScheme.glassContainers(alpha: Float): ColorScheme = if (alpha >= 1f) th
     surfaceContainerHighest = surfaceContainerHighest.copy(alpha = alpha),
 )
 
+/** Position on the screen rather than in the window, so it can be compared between the main window and a dialog window. */
+private fun LayoutCoordinates.screenPosition(view: View): Offset {
+    val at = IntArray(2)
+    view.getLocationOnScreen(at)
+    return positionInWindow() + Offset(at[0].toFloat(), at[1].toFloat())
+}
+
 private fun Outline.toPath(): Path = when (this) {
     is Outline.Rectangle -> Path().apply { addRect(rect) }
     is Outline.Rounded -> Path().apply { addRoundRect(roundRect) }
@@ -103,9 +120,13 @@ fun Modifier.glassSource(): Modifier {
     if (a.componentBlur <= 0f || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return this
     val backdrop = LocalGlassBackdrop.current
     val layer = rememberGraphicsLayer()
+    val view = LocalView.current
     DisposableEffect(backdrop) { onDispose { backdrop.layer = null } }
     return this
-        .onGloballyPositioned { backdrop.sourceOrigin = it.positionInWindow() }
+        .onGloballyPositioned {
+            backdrop.sourceOrigin = it.positionInWindow()
+            backdrop.sourceScreenOrigin = it.screenPosition(view)
+        }
         .drawWithContent {
             val w = size.width.roundToInt()
             val h = size.height.roundToInt()
@@ -168,6 +189,66 @@ private fun Modifier.realGlass(shape: Shape, strength: Float): Modifier {
             drawContent()
         }
 }
+
+/**
+ * Blurs the main window behind a dialog or sheet. Those live in their own window, so the capture of the main window
+ * is snapshotted when the pane opens and the blurred snapshot is drawn behind just the pane, clipped to [shape].
+ * Put it on the pane's surface. Does nothing when glass blur is off or below Android 12.
+ */
+@Composable
+fun Modifier.glassPane(shape: Shape): Modifier {
+    val a = LocalAppearance.current
+    if (a.componentBlur <= 0f || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return this
+    val backdrop = LocalGlassBackdrop.current
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val radius = with(density) { (2f + 30f * a.componentBlur.coerceIn(0f, 1f)).dp.toPx() }
+    val effect = remember(radius) { BlurEffect(radius, radius, TileMode.Clamp) }
+    val layer = rememberGraphicsLayer()
+    var position by remember { mutableStateOf(Offset.Zero) }
+    var snapshot by remember { mutableStateOf<ImageBitmap?>(null) }
+    val source = backdrop.layer
+    LaunchedEffect(source) {
+        snapshot = if (source != null) runCatching { source.toImageBitmap() }.getOrNull() else null
+    }
+    return this
+        .onGloballyPositioned { position = it.screenPosition(view) }
+        .drawWithContent {
+            val shot = snapshot
+            val w = size.width.roundToInt()
+            val h = size.height.roundToInt()
+            if (shot != null && w > 0 && h > 0) {
+                val pad = (radius * 2f).roundToInt()
+                if (layer.renderEffect !== effect) layer.renderEffect = effect
+                layer.record(this, layoutDirection, IntSize(w + 2 * pad, h + 2 * pad)) {
+                    drawImage(
+                        shot,
+                        topLeft = Offset(
+                            pad - (position.x - backdrop.sourceScreenOrigin.x),
+                            pad - (position.y - backdrop.sourceScreenOrigin.y),
+                        ),
+                    )
+                }
+                val path = shape.createOutline(size, layoutDirection, this).toPath()
+                clipPath(path) {
+                    translate(-pad.toFloat(), -pad.toFloat()) { drawLayer(layer) }
+                    // The dialog's own dimming sits behind this window, so repeat it over the blurred copy.
+                    drawRect(Color.Black.copy(alpha = 0.32f))
+                }
+            }
+            drawContent()
+        }
+}
+
+/** [glassPane] for an alert dialog's surface. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Modifier.glassDialog(): Modifier = glassPane(AlertDialogDefaults.shape)
+
+/** [glassPane] for a modal bottom sheet. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Modifier.glassSheet(): Modifier = glassPane(BottomSheetDefaults.ExpandedShape)
 
 /** Android 11 and older: paints a patch of the (pre-blurred) custom background behind the component. */
 @Composable

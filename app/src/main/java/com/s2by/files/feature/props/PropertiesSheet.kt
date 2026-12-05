@@ -58,6 +58,8 @@ import com.s2by.files.ui.asPath
 import com.s2by.files.ui.isolated
 import com.s2by.files.ui.rememberTextClipboard
 import java.text.NumberFormat
+import com.s2by.files.ui.theme.glassDialog
+import com.s2by.files.ui.theme.glassSheet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,7 +79,7 @@ fun PropertiesSheet(
 
     LaunchedEffect(ui.changes) { if (ui.changes > 0) onChanged() }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
@@ -239,6 +241,7 @@ fun PermissionsEditorDialog(
     }
 
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.common_permissions)) },
         text = {
@@ -335,6 +338,7 @@ fun OwnerEditorDialog(
     val uid = AndroidIds.idOf(owner)
     val gid = AndroidIds.idOf(group)
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.props_owner_group)) },
         text = {
@@ -384,6 +388,7 @@ fun ModifyTimeDialog(
     var text by remember { mutableStateOf(DateTimeText.format(initialMillis)) }
     val parsed = DateTimeText.parse(text)
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.props_modify_time)) },
         text = {

@@ -128,6 +128,7 @@ import com.s2by.files.core.plugin.Plugins
 import com.s2by.files.core.plugin.TextApp
 import com.s2by.files.ui.theme.glassBlur
 import com.s2by.files.ui.theme.glassTopBarColors
+import com.s2by.files.ui.theme.glassDialog
 
 private sealed interface EditorDialog {
     data object None : EditorDialog
@@ -495,6 +496,7 @@ fun TextEditorScreen(
 
     if (state.externallyModified) {
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = vm::ignoreExternalChange,
             title = { Text(stringResource(R.string.editor_file_changed)) },
             text = {
@@ -511,6 +513,7 @@ fun TextEditorScreen(
     }
     if (state.encodingProblem) {
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = vm::dismissEncodingProblem,
             title = { Text(stringResource(R.string.editor_cant_save_as, state.charset.displayName())) },
             text = { Text(stringResource(R.string.editor_cant_encode, state.charset.displayName())) },
@@ -743,6 +746,7 @@ private fun GoToLineDialog(
     val target = text.toIntOrNull()
     val valid = target != null && target in 1..lineCount
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -771,6 +775,7 @@ private fun <T> ChoiceDialog(
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -804,6 +809,7 @@ private fun EncodingDialog(
 ) {
     var saveMode by remember { mutableStateOf(false) }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.editor_encoding)) },
         text = {
@@ -845,6 +851,7 @@ private fun EncodingDialog(
 private fun TextSizeDialog(size: Float, onSize: (Float) -> Unit, onDismiss: () -> Unit) {
     var value by remember { mutableFloatStateOf(size) }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.editor_text_size)) },
         text = {
@@ -880,6 +887,7 @@ private fun ProcessTextDialog(apps: (() -> List<TextApp>)?, onPick: (TextApp) ->
     val context = LocalContext.current
     val found by produceState<List<TextApp>?>(null) { value = withContext(Dispatchers.IO) { apps?.invoke() ?: Plugins.textApps(context) } }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.editor_process_text_title)) },
         text = {

@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.s2by.files.R
+import com.s2by.files.ui.theme.glassDialog
 
 enum class Tint { PRIMARY, SECONDARY, TERTIARY, ERROR, NEUTRAL }
 
@@ -324,6 +325,7 @@ fun <T> SettingsGroupScope.pick(
     PickItem(title, label(selected), icon, tint, enabled, shapes) { open = true }
     if (open) {
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = { open = false },
             title = { Text(title) },
             text = {

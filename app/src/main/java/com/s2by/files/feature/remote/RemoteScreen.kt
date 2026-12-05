@@ -94,6 +94,7 @@ import com.s2by.files.ui.expressive.ExpressiveEmptyState
 import java.util.UUID
 import com.s2by.files.ui.theme.glassBlur
 import com.s2by.files.ui.theme.glassTopBarColors
+import com.s2by.files.ui.theme.glassDialog
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -246,6 +247,7 @@ fun RemoteScreen(
     renameLocal?.let { c ->
         var name by remember(c.id) { mutableStateOf(c.name) }
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = { renameLocal = null },
             title = { Text(stringResource(R.string.remote_rename_storage)) },
             text = {
@@ -280,6 +282,7 @@ fun RemoteScreen(
     if (ui.pendingUploads.isNotEmpty() && ui.busy == null) {
         val pending = ui.pendingUploads
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = { vm.discardPending(deleteCopies = false) },
             properties = DialogProperties(dismissOnClickOutside = false),
             title = { Text(stringResource(R.string.remote_upload_title)) },
@@ -406,6 +409,7 @@ private fun Browser(
     }
     deleting?.let { e ->
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = { deleting = null },
             title = { Text(stringResource(R.string.remote_delete_title, e.name)) },
             text = { Text(if (e.isDirectory) stringResource(R.string.remote_delete_folder_body) else stringResource(R.string.remote_delete_file_body)) },
@@ -477,6 +481,7 @@ private fun ConnectionEditorDialog(
     var folder by remember { mutableStateOf(existing?.initialPath?.takeIf { it != "/" } ?: "") }
 
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnClickOutside = false),
         title = { Text(if (existing == null) stringResource(R.string.remote_add_storage) else stringResource(R.string.remote_edit_storage)) },
@@ -580,6 +585,7 @@ private fun TextPromptDialog(
 ) {
     var text by remember { mutableStateOf(initial) }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnClickOutside = false),
         title = { Text(title) },

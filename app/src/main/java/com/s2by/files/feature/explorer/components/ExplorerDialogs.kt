@@ -51,6 +51,8 @@ import com.s2by.files.ui.expressive.Art
 import com.s2by.files.ui.expressive.ArtTone
 import com.s2by.files.ui.expressive.ExpressiveDialog
 import com.s2by.files.ui.expressive.HeroShapes
+import com.s2by.files.ui.theme.glassDialog
+import com.s2by.files.ui.theme.glassSheet
 
 enum class InputSelection {
     END,
@@ -80,6 +82,7 @@ fun InputDialog(
     }
     val confirm = { if (value.text.isNotBlank()) onConfirm(value.text.trim()) }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -121,6 +124,7 @@ fun ConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(message) },
@@ -195,7 +199,7 @@ fun SortSheet(
     folderName: String = "",
     onThisFolderOnly: (Boolean) -> Unit = {},
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             Text(stringResource(R.string.explorer_sort_by), style = MaterialTheme.typography.titleMedium)
             Row(

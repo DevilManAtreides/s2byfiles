@@ -123,6 +123,7 @@ import com.s2by.files.feature.termux.TermuxViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.s2by.files.ui.theme.glassDialog
 
 private sealed interface Dialog {
     data object None : Dialog
@@ -615,6 +616,7 @@ fun ExplorerScreen(
     if (ui.remoteEdits.isNotEmpty() && dialog == Dialog.None) {
         val edits = ui.remoteEdits
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = vm::keepRemoteEdits,
             title = { Text(stringResource(R.string.explorer_upload_title)) },
             text = {

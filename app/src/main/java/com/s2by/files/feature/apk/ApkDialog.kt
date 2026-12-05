@@ -86,6 +86,7 @@ import com.s2by.files.ui.expressive.ExpressiveDialog
 import com.s2by.files.ui.expressive.HeroShapes
 import com.s2by.files.ui.rememberTextClipboard
 import java.io.File
+import com.s2by.files.ui.theme.glassDialog
 
 data class ApkDialogActions(
     val onView: () -> Unit,
@@ -121,6 +122,7 @@ fun ApkDialog(
 
     BasicAlertDialog(onDismissRequest = onDismiss, modifier = Modifier.testTag("apk-dialog")) {
         Surface(
+            modifier = Modifier.glassDialog(),
             shape = AlertDialogDefaults.shape,
             color = AlertDialogDefaults.containerColor,
             tonalElevation = AlertDialogDefaults.TonalElevation,
@@ -171,6 +173,7 @@ fun ApkDialog(
 
     when (val phase = s.install) {
         InstallPhase.NeedsSignature -> AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = vm::resetInstall,
             title = { Text(stringResource(R.string.apk_not_signed)) },
             text = { Text(stringResource(R.string.apk_needs_signature_body)) },
@@ -447,6 +450,7 @@ internal fun CloneApkDialog(
     val samePackage = stringResource(R.string.apk_clone_choose_different)
     val problem = if (pkg.isBlank()) null else ApkCloner.validatePackage(pkg) ?: (if (pkg == oldPackage) samePackage else null)
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.apk_clone_title)) },
         text = {

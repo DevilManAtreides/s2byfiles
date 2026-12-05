@@ -58,6 +58,7 @@ import com.s2by.files.core.util.Formatters
 import com.s2by.files.ui.expressive.ArtTone
 import com.s2by.files.ui.expressive.ExpressiveDialog
 import com.s2by.files.ui.expressive.HeroShapes
+import com.s2by.files.ui.theme.glassDialog
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -75,7 +76,7 @@ fun SplitInstallDialog(
     val busy = s.install is InstallPhase.Installing
 
     BasicAlertDialog(onDismissRequest = { if (!busy) onDismiss() }, modifier = Modifier.testTag("split-install")) {
-        Surface(shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor, tonalElevation = AlertDialogDefaults.TonalElevation) {
+        Surface(modifier = Modifier.glassDialog(), shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor, tonalElevation = AlertDialogDefaults.TonalElevation) {
             Column(Modifier.padding(top = 24.dp, bottom = 12.dp)) {
                 Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp)) {
                     Text(stringResource(R.string.apk_split_title), style = MaterialTheme.typography.headlineSmall)

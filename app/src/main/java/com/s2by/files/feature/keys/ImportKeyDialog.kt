@@ -48,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.s2by.files.ui.theme.glassDialog
 
 object KeyFiles {
     private val keystores = setOf("jks", "keystore", "bks", "p12", "pfx")
@@ -130,7 +131,7 @@ fun ImportKeyDialog(path: String, onDone: (message: String?) -> Unit) {
     AlertDialog(
         onDismissRequest = { onDone(null) },
         properties = DialogProperties(dismissOnClickOutside = false),
-        modifier = Modifier.testTag("import-key"),
+        modifier = Modifier.glassDialog().testTag("import-key"),
         title = { Text(stringResource(R.string.keys_import_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {

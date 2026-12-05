@@ -28,11 +28,13 @@ import com.s2by.files.core.sound.UiSound
 import com.s2by.files.ui.expressive.ArtTone
 import com.s2by.files.ui.expressive.ExpressiveDialog
 import com.s2by.files.ui.expressive.HeroShapes
+import com.s2by.files.ui.theme.glassDialog
 
 @Composable
 fun StoragePasswordDialog(connection: RemoteConnection, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var password by remember { mutableStateOf("") }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnClickOutside = false),
         title = { Text(stringResource(R.string.common_password)) },

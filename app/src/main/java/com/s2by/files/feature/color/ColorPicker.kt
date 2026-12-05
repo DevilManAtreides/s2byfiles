@@ -97,6 +97,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.withContext
 import com.s2by.files.ui.theme.glassBlur
 import com.s2by.files.ui.theme.glassTopBarColors
+import com.s2by.files.ui.theme.glassDialog
 
 @Stable
 class ColorPickerState(initial: Int) {
@@ -361,7 +362,7 @@ fun ColorPickerDialog(
     val scope = rememberCoroutineScope()
     val state = rememberColorPickerState(initial)
     BasicAlertDialog(onDismissRequest = onDismiss, modifier = Modifier.testTag("color_picker")) {
-        Surface(shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor, tonalElevation = AlertDialogDefaults.TonalElevation) {
+        Surface(modifier = Modifier.glassDialog(), shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor, tonalElevation = AlertDialogDefaults.TonalElevation) {
             Column(Modifier.padding(top = 24.dp, bottom = 12.dp)) {
                 Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(horizontal = 24.dp))
                 ColorPickerPanel(

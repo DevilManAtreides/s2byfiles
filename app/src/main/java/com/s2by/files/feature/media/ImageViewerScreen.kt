@@ -85,6 +85,7 @@ import me.saket.telephoto.zoomable.rememberZoomableImageState
 import me.saket.telephoto.zoomable.rememberZoomableState
 import java.io.File
 import kotlin.math.roundToInt
+import com.s2by.files.ui.theme.glassDialog
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -275,6 +276,7 @@ private fun ImageInfoDialog(file: File, onDismiss: () -> Unit) {
         }
     }
     AlertDialog(
+        modifier = Modifier.glassDialog(),
         onDismissRequest = onDismiss,
         title = { Text(isolated(file.name)) },
         text = {

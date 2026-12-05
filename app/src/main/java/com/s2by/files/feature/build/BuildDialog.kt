@@ -82,6 +82,7 @@ import com.s2by.files.core.build.LogLevel
 import com.s2by.files.core.build.StepStatus
 import com.s2by.files.ui.rememberTextClipboard
 import kotlinx.coroutines.delay
+import com.s2by.files.ui.theme.glassPane
 
 const val BUILD_DIALOG_TAG = "build-dialog"
 
@@ -121,6 +122,7 @@ fun BuildDialog(run: BuildRun, onClose: () -> Unit, autoCloseMillis: Long = 1400
             modifier = Modifier
                 .fillMaxWidth(0.94f)
                 .widthIn(max = 600.dp)
+                .glassPane(RoundedCornerShape(28.dp))
                 .testTag(BUILD_DIALOG_TAG)
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
