@@ -34,6 +34,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.FlexibleBottomAppBar
 import com.s2by.files.ui.theme.LocalAppearance
+import com.s2by.files.ui.theme.barAlpha
+import com.s2by.files.ui.theme.glassBlur
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -138,10 +140,10 @@ fun ExplorerBottomBar(
     val threshold = with(LocalDensity.current) { 48.dp.toPx() }
     val current by rememberUpdatedState(actions)
     FlexibleBottomAppBar(
-        containerColor = BottomAppBarDefaults.containerColor.copy(alpha = LocalAppearance.current.barOpacity),
+        containerColor = BottomAppBarDefaults.containerColor.copy(alpha = LocalAppearance.current.barAlpha()),
         contentColor = MaterialTheme.colorScheme.onSurface,
         horizontalArrangement = Arrangement.Center,
-        modifier = Modifier.testTag("bottom-bar").pointerInput(Unit) {
+        modifier = Modifier.glassBlur().testTag("bottom-bar").pointerInput(Unit) {
             var dragged = 0f
             detectVerticalDragGestures(
                 onDragStart = { dragged = 0f },

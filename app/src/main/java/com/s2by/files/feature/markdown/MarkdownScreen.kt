@@ -65,6 +65,8 @@ import com.s2by.files.core.markdown.MarkdownLinks
 import com.s2by.files.ui.isolated
 import kotlinx.coroutines.launch
 import java.io.File
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -109,6 +111,8 @@ fun MarkdownScreen(
         modifier = Modifier.testTag("markdown-screen"),
         topBar = {
             TopAppBar(
+                colors = glassTopBarColors(),
+                modifier = Modifier.glassBlur(),
                 title = {
                     Column {
                         Text(isolated(File(path).name), maxLines = 1, overflow = TextOverflow.Ellipsis)

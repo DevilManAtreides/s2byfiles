@@ -9,11 +9,15 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -28,18 +32,16 @@ import kotlinx.coroutines.withContext
 val LocalBaseBackground = staticCompositionLocalOf { Color.Black }
 
 private object BackgroundCache {
-    private var path = ""
-    private var blurKey = -1
-    private var image: ImageBitmap? = null
+    private val entries = object : LinkedHashMap<Pair<String, Int>, ImageBitmap>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<String, Int>, ImageBitmap>?): Boolean = size > 3
+    }
 
     @Synchronized
-    fun get(path: String, blurKey: Int): ImageBitmap? = if (this.path == path && this.blurKey == blurKey) image else null
+    fun get(path: String, blurKey: Int): ImageBitmap? = entries[path to blurKey]
 
     @Synchronized
     fun put(path: String, blurKey: Int, image: ImageBitmap?) {
-        this.path = path
-        this.blurKey = blurKey
-        this.image = image
+        if (image != null) entries[path to blurKey] = image
     }
 }
 
@@ -100,7 +102,7 @@ private fun loadBackground(path: String, blurKey: Int): ImageBitmap? {
 }
 
 @Composable
-private fun rememberBackgroundImage(path: String, blurKey: Int): ImageBitmap? {
+internal fun rememberBackgroundImage(path: String, blurKey: Int): ImageBitmap? {
     val state = produceState<ImageBitmap?>(
         initialValue = BackgroundCache.get(path, blurKey),
         key1 = path,
@@ -122,6 +124,46 @@ private fun rememberBackgroundImage(path: String, blurKey: Int): ImageBitmap? {
     return state.value
 }
 
+/** Paints the custom background (color, gradient or image) over [area], which starts at the current origin. */
+internal fun DrawScope.paintBackground(
+    area: Size,
+    mode: BackgroundMode,
+    c1: Color,
+    c2: Color,
+    dim: Float,
+    base: Color,
+    image: ImageBitmap?,
+    blurKey: Int,
+) {
+    when (mode) {
+        BackgroundMode.COLOR -> drawRect(c1, size = area)
+        BackgroundMode.GRADIENT -> drawRect(Brush.verticalGradient(listOf(c1, c2), startY = 0f, endY = area.height), size = area)
+        BackgroundMode.IMAGE -> {
+            if (image != null) {
+                val iw = image.width
+                val ih = image.height
+                val scale = max(area.width / iw, area.height / ih)
+                val dw = (iw * scale).roundToInt()
+                val dh = (ih * scale).roundToInt()
+                val dx = ((area.width - dw) / 2f).roundToInt()
+                val dy = ((area.height - dh) / 2f).roundToInt()
+                clipRect(0f, 0f, area.width, area.height) {
+                    drawImage(
+                        image,
+                        srcOffset = IntOffset.Zero,
+                        srcSize = IntSize(iw, ih),
+                        dstOffset = IntOffset(dx, dy),
+                        dstSize = IntSize(dw, dh),
+                        filterQuality = if (blurKey > 0) FilterQuality.High else FilterQuality.Low,
+                    )
+                }
+                drawRect(base.copy(alpha = dim), size = area)
+            }
+        }
+        BackgroundMode.NONE -> Unit
+    }
+}
+
 /**
  * Paints the user's custom background (color, gradient or image) behind this node.
  * Does nothing when no custom background is selected.
@@ -130,6 +172,7 @@ private fun rememberBackgroundImage(path: String, blurKey: Int): ImageBitmap? {
 fun Modifier.appBackground(): Modifier {
     val a = LocalAppearance.current
     val base = LocalBaseBackground.current
+    val backdrop = LocalGlassBackdrop.current
     val active = a.bgMode != BackgroundMode.NONE
     val isImage = active && a.bgMode == BackgroundMode.IMAGE
     val blurKey = if (isImage) (a.bgBlur.coerceIn(0f, 1f) * 100f).roundToInt() else 0
@@ -139,36 +182,15 @@ fun Modifier.appBackground(): Modifier {
     val c2 = Color(a.bgColor2)
     val mode = a.bgMode
     val dim = a.bgDim
-    return this.drawBehind {
-        drawRect(base)
-        when (mode) {
-            BackgroundMode.COLOR -> drawRect(c1)
-            BackgroundMode.GRADIENT -> drawRect(Brush.verticalGradient(listOf(c1, c2)))
-            BackgroundMode.IMAGE -> {
-                if (image != null) {
-                    val iw = image.width
-                    val ih = image.height
-                    val scale = max(size.width / iw, size.height / ih)
-                    val dw = (iw * scale).roundToInt()
-                    val dh = (ih * scale).roundToInt()
-                    val dx = ((size.width - dw) / 2f).roundToInt()
-                    val dy = ((size.height - dh) / 2f).roundToInt()
-                    clipRect {
-                        drawImage(
-                            image,
-                            srcOffset = IntOffset.Zero,
-                            srcSize = IntSize(iw, ih),
-                            dstOffset = IntOffset(dx, dy),
-                            dstSize = IntSize(dw, dh),
-                            filterQuality = if (blurKey > 0) FilterQuality.High else FilterQuality.Low,
-                        )
-                    }
-                    drawRect(base.copy(alpha = dim))
-                }
-            }
-            BackgroundMode.NONE -> Unit
+    return this
+        .onGloballyPositioned {
+            backdrop.origin = it.positionInWindow()
+            backdrop.size = it.size
         }
-    }
+        .drawBehind {
+            drawRect(base)
+            paintBackground(size, mode, c1, c2, dim, base, image, blurKey)
+        }
 }
 
 /** Copies a picked image into app storage, scaled to a sensible size. Returns the saved path, or null on failure. */

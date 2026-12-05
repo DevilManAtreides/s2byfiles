@@ -88,6 +88,8 @@ import java.io.File
 import com.s2by.files.ui.expressive.Art
 import com.s2by.files.ui.expressive.ExpressiveEmptyState
 import kotlinx.coroutines.launch
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 data class ArchiveActions(
     val onBack: () -> Unit,
@@ -185,6 +187,8 @@ fun ArchiveScreen(
         topBar = {
             if (s.selected.isNotEmpty()) {
                 TopAppBar(
+                    colors = glassTopBarColors(),
+                    modifier = Modifier.glassBlur(),
                     navigationIcon = { IconButton(onClick = vm::clearSelection) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.common_clear_selection)) } },
                     title = { Text(pluralStringResource(R.plurals.archive_selected, s.selected.size, s.selected.size)) },
                     actions = {
@@ -206,6 +210,8 @@ fun ArchiveScreen(
                 )
             } else {
                 TopAppBar(
+                    colors = glassTopBarColors(),
+                    modifier = Modifier.glassBlur(),
                     navigationIcon = { IconButton(onClick = ::leave) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back)) } },
                     title = {
                         Column {

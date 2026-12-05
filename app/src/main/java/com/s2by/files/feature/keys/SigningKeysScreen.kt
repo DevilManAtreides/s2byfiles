@@ -72,6 +72,8 @@ import com.s2by.files.core.apk.SavedKeys
 import com.s2by.files.core.util.Formatters
 import com.s2by.files.feature.explorer.components.PasswordField
 import java.io.File
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 private const val PK8_PAIR = "pk8 + x509.pem"
 
@@ -112,6 +114,8 @@ fun SigningKeysScreen(
         modifier = Modifier.testTag("signing-keys"),
         topBar = {
             TopAppBar(
+                colors = glassTopBarColors(),
+                modifier = Modifier.glassBlur(),
                 title = { Text(stringResource(R.string.keys_title)) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back)) } },
                 actions = {

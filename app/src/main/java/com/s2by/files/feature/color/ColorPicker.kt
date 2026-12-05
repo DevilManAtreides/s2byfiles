@@ -95,6 +95,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlinx.coroutines.withContext
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 @Stable
 class ColorPickerState(initial: Int) {
@@ -402,6 +404,8 @@ fun ColorPickerScreen(onBack: () -> Unit) {
         modifier = Modifier.testTag("color_screen"),
         topBar = {
             TopAppBar(
+                colors = glassTopBarColors(),
+                modifier = Modifier.glassBlur(),
                 title = { Text(stringResource(R.string.color_picker_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back)) }

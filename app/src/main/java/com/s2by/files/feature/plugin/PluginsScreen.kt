@@ -19,6 +19,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.s2by.files.R
 import com.s2by.files.ui.expressive.ExpressiveEmptyState
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -28,6 +30,8 @@ fun PluginsScreen(onBack: () -> Unit) {
         modifier = Modifier.testTag("plugins-screen"),
         topBar = {
             TopAppBar(
+                colors = glassTopBarColors(),
+                modifier = Modifier.glassBlur(),
                 title = { Text(stringResource(R.string.plugin_title)) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back)) } },
             )

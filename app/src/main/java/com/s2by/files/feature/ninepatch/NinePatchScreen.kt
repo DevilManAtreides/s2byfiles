@@ -95,6 +95,8 @@ import java.io.File
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 private enum class EditMode(@StringRes val label: Int, @StringRes val hint: Int) {
     STRETCH(R.string.ninepatch_mode_stretch, R.string.ninepatch_hint_stretch),
@@ -121,6 +123,8 @@ fun NinePatchScreen(path: String, rootEnabled: Boolean, onBack: () -> Unit, vm: 
         modifier = Modifier.testTag("ninepatch-screen"),
         topBar = {
             TopAppBar(
+                colors = glassTopBarColors(),
+                modifier = Modifier.glassBlur(),
                 title = {
                     Column {
                         Text(isolated(File(path).name), maxLines = 1, overflow = TextOverflow.Ellipsis)

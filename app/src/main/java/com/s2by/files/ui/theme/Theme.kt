@@ -57,9 +57,13 @@ fun StrataTheme(
     }
 
     val customBackground = appearance.bgMode != BackgroundMode.NONE
-    val effectiveScheme = remember(colorScheme, customBackground) {
-        if (customBackground) colorScheme.copy(background = colorScheme.background.copy(alpha = 0f)) else colorScheme
+    val glassAlpha = appearance.glassAlpha()
+    val effectiveScheme = remember(colorScheme, customBackground, glassAlpha) {
+        val glass = colorScheme.glassContainers(glassAlpha)
+        if (customBackground) glass.copy(background = glass.background.copy(alpha = 0f)) else glass
     }
+    val backdrop = remember { GlassBackdrop() }
+    SideEffect { GlassWindow.strength = appearance.componentBlur }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -90,6 +94,7 @@ fun StrataTheme(
             LocalHapticFeedback provides if (appearance.haptics) haptics else NoHaptics,
             LocalAppearance provides appearance,
             LocalBaseBackground provides colorScheme.background,
+            LocalGlassBackdrop provides backdrop,
             content = content,
         )
     }

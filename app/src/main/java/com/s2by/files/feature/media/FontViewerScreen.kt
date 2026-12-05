@@ -47,6 +47,8 @@ import com.s2by.files.core.util.Formatters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 private class LoadedFont(val info: FontInfo, val family: FontFamily)
 
@@ -74,6 +76,8 @@ fun FontViewerScreen(path: String, onBack: () -> Unit) {
         modifier = Modifier.testTag("font-viewer"),
         topBar = {
             TopAppBar(
+                colors = glassTopBarColors(),
+                modifier = Modifier.glassBlur(),
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back)) } },
                 title = {
                     Column {

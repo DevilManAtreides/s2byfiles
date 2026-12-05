@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.s2by.files.core.data.FolderConfig
 import com.s2by.files.core.data.FolderConfigStore
@@ -43,7 +44,7 @@ fun FolderBackdrop(config: FolderConfig?, modifier: Modifier, content: @Composab
             bgDim = config.bgDim,
             bgBlur = config.bgBlur,
         )
-        CompositionLocalProvider(LocalAppearance provides own) {
+        CompositionLocalProvider(LocalAppearance provides own, LocalGlassBackdrop provides remember { GlassBackdrop() }) {
             Box(modifier.appBackground(), content = content)
         }
     }

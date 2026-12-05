@@ -91,6 +91,8 @@ import com.s2by.files.ui.expressive.ArtTone
 import com.s2by.files.ui.expressive.ExpressiveDialog
 import com.s2by.files.ui.expressive.HeroShapes
 import com.s2by.files.ui.rememberTextClipboard
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 private sealed interface HexDialog {
     data object None : HexDialog
@@ -161,6 +163,8 @@ fun HexEditorScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
+                colors = glassTopBarColors(),
+                modifier = Modifier.glassBlur(),
                 navigationIcon = {
                     IconButton(onClick = ::leave) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back)) }
                 },

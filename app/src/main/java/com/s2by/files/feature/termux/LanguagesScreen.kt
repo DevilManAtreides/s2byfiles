@@ -41,6 +41,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.s2by.files.R
 import com.s2by.files.core.termux.TermuxLanguages
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -59,6 +61,8 @@ fun LanguagesScreen(onBack: () -> Unit, vm: TermuxViewModel = viewModel()) {
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = glassTopBarColors(),
+                modifier = Modifier.glassBlur(),
                 title = {
                     Column {
                         Text(stringResource(R.string.termux_languages_title))

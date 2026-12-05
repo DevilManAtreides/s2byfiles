@@ -96,6 +96,8 @@ import com.s2by.files.ui.expressive.ArtTone
 import com.s2by.files.ui.expressive.ExpressiveDialog
 import com.s2by.files.ui.expressive.HeroShapes
 import com.s2by.files.ui.rememberSheetState
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -129,6 +131,8 @@ fun ArscEditorScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = glassTopBarColors(),
+                modifier = Modifier.glassBlur(),
                 title = {
                     Column {
                         Text(s.type ?: s.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -119,6 +119,7 @@ data class AppearancePrefs(
     val listIconDp: Int = 0,
     val listRowPadDp: Int = -1,
     val barOpacity: Float = 1f,
+    val componentBlur: Float = 0f,
     val typeColors: String = "",
     val typeIcons: String = "",
 ) {

@@ -41,6 +41,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import com.s2by.files.feature.explorer.components.FolderSettingsDialog
 import com.s2by.files.ui.theme.FolderBackdrop
 import com.s2by.files.ui.theme.LocalAppearance
+import com.s2by.files.ui.theme.barAlpha
+import com.s2by.files.ui.theme.glassBlur
 import com.s2by.files.ui.theme.rememberFolderConfig
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -270,7 +272,8 @@ fun ExplorerScreen(
                 FilterBar(query = ui.query, onQuery = vm::setQuery, onClose = { vm.setSearchActive(false) })
             } else {
                 TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalAppearance.current.barOpacity)),
+                    modifier = Modifier.glassBlur(),
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalAppearance.current.barAlpha())),
                     navigationIcon = {
                         IconButton(onClick = onOpenDrawer) { Icon(Icons.Rounded.Menu, contentDescription = stringResource(R.string.explorer_menu)) }
                     },
@@ -703,7 +706,8 @@ internal fun countsLine(items: List<FileItem>): String {
 @Composable
 private fun FilterBar(query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
     TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalAppearance.current.barOpacity)),
+        modifier = Modifier.glassBlur(),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalAppearance.current.barAlpha())),
         navigationIcon = {
             IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.common_close)) }
         },

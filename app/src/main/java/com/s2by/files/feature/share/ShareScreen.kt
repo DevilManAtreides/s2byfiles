@@ -63,6 +63,8 @@ import com.s2by.files.ui.asPath
 import kotlinx.coroutines.delay
 import java.io.File
 import java.security.SecureRandom
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 private fun randomPassword(length: Int = 8): String {
     val alphabet = "abcdefghjkmnpqrstuvwxyz23456789"
@@ -96,6 +98,8 @@ fun ShareScreen(currentFolder: String, onBack: () -> Unit) {
         modifier = Modifier.testTag("share-screen"),
         topBar = {
             TopAppBar(
+                colors = glassTopBarColors(),
+                modifier = Modifier.glassBlur(),
                 title = { Text(stringResource(R.string.share_title)) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back)) } },
             )

@@ -55,6 +55,8 @@ import com.s2by.files.core.compare.DiffLine
 import com.s2by.files.core.compare.DiffOp
 import com.s2by.files.core.compare.EntryDiff
 import com.s2by.files.core.util.Formatters
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -72,6 +74,8 @@ fun CompareScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = glassTopBarColors(),
+                modifier = Modifier.glassBlur(),
                 title = {
                     Column {
                         Text(stringResource(R.string.compare_title), maxLines = 1, overflow = TextOverflow.Ellipsis)

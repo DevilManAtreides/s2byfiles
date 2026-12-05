@@ -126,6 +126,8 @@ import androidx.compose.runtime.produceState
 import kotlinx.coroutines.launch
 import com.s2by.files.core.plugin.Plugins
 import com.s2by.files.core.plugin.TextApp
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 private sealed interface EditorDialog {
     data object None : EditorDialog
@@ -247,6 +249,8 @@ fun TextEditorScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
+                colors = glassTopBarColors(),
+                modifier = Modifier.glassBlur(),
                 navigationIcon = { IconButton(onClick = ::leave) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back)) } },
                 title = {
                     Column {

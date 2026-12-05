@@ -92,6 +92,8 @@ import com.s2by.files.core.remote.SafFileSystem
 import com.s2by.files.ui.expressive.Art
 import com.s2by.files.ui.expressive.ExpressiveEmptyState
 import java.util.UUID
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -158,6 +160,8 @@ fun RemoteScreen(
         topBar = {
             val session = ui.session
             TopAppBar(
+                colors = glassTopBarColors(),
+                modifier = Modifier.glassBlur(),
                 title = {
                     Column {
                         Text(session?.connection?.name ?: stringResource(R.string.remote_title), maxLines = 1, overflow = TextOverflow.Ellipsis)

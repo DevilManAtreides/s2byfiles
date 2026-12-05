@@ -57,6 +57,8 @@ import com.s2by.files.ui.rememberTextClipboard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 private data class ApkInfoUi(
     val manifest: ApkManifestInfo?,
@@ -88,6 +90,8 @@ fun ApkInfoScreen(path: String, onBack: () -> Unit, onSign: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = glassTopBarColors(),
+                modifier = Modifier.glassBlur(),
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back)) } },
                 title = { Text(stringResource(R.string.apk_info_title)) },
             )

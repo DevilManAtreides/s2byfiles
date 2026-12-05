@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DarkMode
@@ -243,6 +244,21 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
                 steps = 7,
                 valueLabel = { "${(it * 100).roundToInt()}%" },
                 onChange = { v -> act.appearance { it.copy(barOpacity = v) } },
+            )
+        }
+        SettingsGroup(
+            "Glass",
+            footer = "Makes bars, cards, sheets, dialogs and menus translucent and blurs what is behind them. " +
+                "The screen behind dialogs, sheets and menus is only blurred on Android 12 and newer.",
+        ) {
+            slider(
+                "Glass blur",
+                a.componentBlur,
+                0f..1f,
+                steps = 9,
+                valueLabel = { if (it <= 0f) "Off" else "${(it * 100).roundToInt()}%" },
+                onChange = { v -> act.appearance { it.copy(componentBlur = v) } },
+                icon = Icons.Rounded.BlurOn,
             )
         }
         SettingsGroup("File type icons") {

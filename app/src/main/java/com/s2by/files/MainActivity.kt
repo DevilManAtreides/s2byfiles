@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.s2by.files.core.data.SettingsRepository
 import com.s2by.files.core.data.StrataSettings
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import com.s2by.files.ui.theme.GlassWindow
 import com.s2by.files.ui.theme.StrataTheme
 import com.s2by.files.ui.theme.appBackground
 
@@ -46,6 +48,17 @@ class MainActivity : FragmentActivity() {
     companion object {
         const val EXTRA_PATH = "path"
         const val EXTRA_PATH_OTHER = "path2"
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // A dialog, sheet or menu took focus: blur the screen behind it (glass blur, Android 12+).
+        GlassWindow.update(this, behindOtherWindow = !hasFocus && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+
+    override fun onPause() {
+        super.onPause()
+        GlassWindow.update(this, behindOtherWindow = false)
     }
 
     private fun incomingPdf(intent: Intent?): ReaderSource? {

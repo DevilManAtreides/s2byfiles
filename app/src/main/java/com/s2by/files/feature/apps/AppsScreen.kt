@@ -84,6 +84,8 @@ import androidx.compose.material.icons.rounded.GppMaybe
 import androidx.compose.material.icons.rounded.VerifiedUser
 import com.s2by.files.core.apk.AppSigners
 import com.s2by.files.feature.keys.CertificateDetails
+import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassTopBarColors
 
 data class AppsActions(
     val onBack: () -> Unit,
@@ -130,6 +132,8 @@ fun AppsScreen(
         topBar = {
             if (s.selected.isNotEmpty()) {
                 TopAppBar(
+                    colors = glassTopBarColors(),
+                    modifier = Modifier.glassBlur(),
                     navigationIcon = { IconButton(onClick = vm::clearSelection) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.common_clear_selection)) } },
                     title = { Text(stringResource(R.string.apps_selected, s.selected.size)) },
                     actions = {
@@ -141,6 +145,8 @@ fun AppsScreen(
                 )
             } else {
                 TopAppBar(
+                    colors = glassTopBarColors(),
+                    modifier = Modifier.glassBlur(),
                     navigationIcon = { IconButton(onClick = actions.onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back)) } },
                     title = {
                         if (searching) {
