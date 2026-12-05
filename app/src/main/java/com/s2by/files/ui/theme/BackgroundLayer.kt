@@ -176,7 +176,10 @@ object BackgroundStore {
     private const val MIN_SIDE = 1080
     private const val MAX_LONG_SIDE = 2800
 
-    fun saveFromUri(context: Context, uri: Uri): String? {
+    fun saveFromUri(context: Context, uri: Uri): String? = saveTo(context, uri, File(context.filesDir, "backgrounds"), "bg")
+
+    /** Saves into [dir] as <baseName>-<time>.jpg, replacing older files with the same base name. */
+    fun saveTo(context: Context, uri: Uri, dir: File, baseName: String): String? {
         try {
             val resolver = context.contentResolver
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -193,10 +196,9 @@ object BackgroundStore {
             } else {
                 decoded
             }
-            val dir = File(context.filesDir, "backgrounds")
             dir.mkdirs()
-            dir.listFiles()?.forEach { it.delete() }
-            val out = File(dir, "bg-${System.currentTimeMillis()}.jpg")
+            dir.listFiles()?.filter { it.name.startsWith("$baseName-") }?.forEach { it.delete() }
+            val out = File(dir, "$baseName-${System.currentTimeMillis()}.jpg")
             out.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
             return out.absolutePath
         } catch (e: Exception) {

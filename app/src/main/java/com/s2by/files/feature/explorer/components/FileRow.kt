@@ -83,6 +83,7 @@ import com.s2by.files.core.model.typeImage
 import com.s2by.files.ui.theme.CustomIconImage
 import com.s2by.files.ui.theme.FolderIcon
 import com.s2by.files.ui.theme.KindPalette
+import com.s2by.files.ui.theme.rememberFolderConfig
 import com.s2by.files.ui.theme.LocalAppearance
 import com.s2by.files.ui.theme.toShape
 import okio.Path.Companion.toPath
@@ -409,7 +410,14 @@ private fun KindIcon(item: FileItem, iconSize: Dp, shape: Shape) {
     val kind = FileKinds.of(item)
     val tile = KindPalette.colors(kind, settings.appearance.colorfulIcons, colors, colors.background.luminance() < 0.5f)
     if (kind == FileKind.FOLDER) {
-        FolderIcon(iconSize, shape, tile.container, tile.content)
+        val own = rememberFolderConfig(item.path)
+        val ownColor = own?.iconColor?.takeIf { it != 0 }?.let { Color(it) }
+        val folderIcon: @Composable () -> Unit = { FolderIcon(iconSize, shape, tile.container, tile.content, ownColor) }
+        if (own != null && own.iconImage.isNotBlank()) {
+            CustomIconImage(own.iconImage, iconSize, if (own.iconTint) (ownColor ?: tile.content) else null, null, folderIcon)
+        } else {
+            folderIcon()
+        }
     } else {
         val customImage = settings.appearance.typeImage(kind.name)
         val customColor = settings.appearance.typeColor(kind.name)?.let { Color(it) }

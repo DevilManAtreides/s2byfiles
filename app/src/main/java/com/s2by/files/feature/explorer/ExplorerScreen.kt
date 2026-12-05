@@ -38,7 +38,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import com.s2by.files.feature.explorer.components.FolderSettingsDialog
+import com.s2by.files.ui.theme.FolderBackdrop
 import com.s2by.files.ui.theme.LocalAppearance
+import com.s2by.files.ui.theme.rememberFolderConfig
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -165,6 +168,7 @@ fun ExplorerScreen(
     val scope = rememberCoroutineScope()
     var dialog by remember { mutableStateOf<Dialog>(Dialog.None) }
     var overflow by remember { mutableStateOf(false) }
+    var showFolderSettings by remember { mutableStateOf(false) }
     var lastBackPress by remember { mutableLongStateOf(0L) }
     val rootPath = vm.rootPath
     val dual = false
@@ -173,6 +177,15 @@ fun ExplorerScreen(
         ui.storages.firstOrNull { it.id == id && it.protocol == RemoteProtocol.SFTP }?.let { it to dir }
     }
     val activePath = ui.activePane.path
+    val activeFolderConfig = rememberFolderConfig(activePath)
+    val effSettings = remember(ui.settings, activeFolderConfig, activePath) {
+        val own = activeFolderConfig?.sort
+        if (own == null || ui.settings.folderSorts.containsKey(FolderSorts.key(activePath))) {
+            ui.settings
+        } else {
+            ui.settings.copy(folderSorts = ui.settings.folderSorts + (FolderSorts.key(activePath) to own))
+        }
+    }
     val project by produceState<Project?>(null, activePath, ui.activePane.items) {
         value = if (RemoteUri.isRemote(activePath)) null else withContext(Dispatchers.IO) { TermuxProjects.detect(java.io.File(activePath)) }
     }
@@ -215,7 +228,7 @@ fun ExplorerScreen(
         }
     }
 
-    fun visibleOfActive() = visibleItems(ui.activePane, ui.settings, ui.query).map { it.path }
+    fun visibleOfActive() = visibleItems(ui.activePane, effSettings, ui.query).map { it.path }
 
     val selection = ui.activePane.items.filter { it.path in ui.activePane.selected }
     val single = selection.singleOrNull()
@@ -224,7 +237,7 @@ fun ExplorerScreen(
     }
     val jarFile = single != null && !single.isDirectory && single.extension.equals("jar", ignoreCase = true)
 
-    fun selectionInOrder() = visibleItems(ui.activePane, ui.settings, ui.query).filter { it.path in ui.activePane.selected }
+    fun selectionInOrder() = visibleItems(ui.activePane, effSettings, ui.query).filter { it.path in ui.activePane.selected }
 
     fun archiveName(items: List<FileItem>, folder: String): String =
         items.singleOrNull()?.let { ArchiveFormat.ZIP.defaultName(it).removeSuffix(ArchiveFormat.ZIP.extension) }
@@ -261,7 +274,7 @@ fun ExplorerScreen(
                     navigationIcon = {
                         IconButton(onClick = onOpenDrawer) { Icon(Icons.Rounded.Menu, contentDescription = stringResource(R.string.explorer_menu)) }
                     },
-                    title = { ExplorerTitle(ui.activePane, visibleItems(ui.activePane, ui.settings, ui.query)) },
+                    title = { ExplorerTitle(ui.activePane, visibleItems(ui.activePane, effSettings, ui.query)) },
                     actions = {
                         IconButton(onClick = { vm.setSearchActive(true) }) { Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.explorer_filter)) }
                         IconButton(onClick = {
@@ -278,6 +291,7 @@ fun ExplorerScreen(
                             IconButton(onClick = { overflow = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.explorer_options)) }
                             DropdownMenu(expanded = overflow, onDismissRequest = { overflow = false }) {
                                 DropdownMenuItem(text = { Text(stringResource(R.string.explorer_refresh_both)) }, onClick = { overflow = false; vm.refreshAll() })
+                                DropdownMenuItem(text = { Text("Folder settings...") }, onClick = { overflow = false; showFolderSettings = true })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.explorer_jump_to_path_more)) }, onClick = { overflow = false; dialog = Dialog.JumpTo(ui.active) })
                                 DropdownMenuItem(
                                     text = { Text(stringResource(if (ui.settings.showHidden) R.string.common_hide_hidden else R.string.common_show_hidden)) },
@@ -386,7 +400,9 @@ fun ExplorerScreen(
             val panes = if (dual) listOf(Pane.LEFT, Pane.RIGHT) else listOf(ui.active)
             for (pane in panes) {
                 val state = ui.pane(pane)
-                val visible = remember(state.items, ui.settings, ui.query) { visibleItems(state, ui.settings, ui.query) }
+                val visible = remember(state.items, effSettings, ui.query) { visibleItems(state, effSettings, ui.query) }
+                val paneConfig = rememberFolderConfig(state.path)
+                FolderBackdrop(paneConfig, Modifier.weight(1f).fillMaxSize()) {
                 PaneColumn(
                     state = state,
                     visible = visible,
@@ -403,12 +419,17 @@ fun ExplorerScreen(
                     },
                     onJumpTo = { dialog = Dialog.JumpTo(pane) },
                     onRefresh = { vm.setActive(pane); vm.refresh(pane) },
-                    modifier = Modifier.weight(1f).fillMaxSize(),
+                    modifier = Modifier.fillMaxSize(),
                     displayPath = if (RemoteUri.isRemote(state.path)) ui.displayPath(state.path) else null,
                     pane = pane,
                 )
+                }
             }
         }
+    }
+
+    if (showFolderSettings) {
+        FolderSettingsDialog(path = ui.activePane.path, onDismiss = { showFolderSettings = false })
     }
 
     when (val d = dialog) {

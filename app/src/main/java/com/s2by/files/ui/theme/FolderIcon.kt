@@ -41,7 +41,7 @@ import kotlinx.coroutines.withContext
 
 /** The folder icon used in file lists and grids. Follows the user's folder style, color and custom image. */
 @Composable
-fun FolderIcon(size: Dp, shape: Shape, container: Color, content: Color) {
+fun FolderIcon(size: Dp, shape: Shape, container: Color, content: Color, colorOverride: Color? = null) {
     val a = LocalAppearance.current
     FolderGlyph(
         style = a.folderStyle,
@@ -49,7 +49,7 @@ fun FolderIcon(size: Dp, shape: Shape, container: Color, content: Color) {
         shape = shape,
         container = container,
         content = content,
-        custom = if (a.folderColor != 0) Color(a.folderColor) else null,
+        custom = colorOverride ?: if (a.folderColor != 0) Color(a.folderColor) else null,
         imagePath = a.folderImage,
         tintImage = a.folderTint,
     )
