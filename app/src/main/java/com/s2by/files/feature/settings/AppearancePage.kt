@@ -248,8 +248,7 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
         }
         SettingsGroup(
             "Glass",
-            footer = "Makes bars, cards, sheets, dialogs and menus translucent and blurs what is behind them. " +
-                "The screen behind dialogs, sheets and menus is only blurred on Android 12 and newer.",
+            footer = "Makes bars, cards, sheets, dialogs and menus translucent. Bars and the drawer also show a blurred copy of the background behind them.",
         ) {
             slider(
                 "Glass blur",

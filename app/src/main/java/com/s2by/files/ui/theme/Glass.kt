@@ -1,12 +1,5 @@
 package com.s2by.files.ui.theme
 
-import android.animation.ValueAnimator
-import android.app.Activity
-import android.graphics.RenderEffect
-import android.graphics.Shader
-import android.os.Build
-import android.view.View
-import androidx.annotation.RequiresApi
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -42,14 +35,10 @@ import kotlin.math.roundToInt
  *
  *  - Theme: the container colors lose opacity (see [glassContainers]), so cards, sheets, dialogs, menus and the drawer all go glassy.
  *  - Bars and drawer: [glassBlur] paints a blurred patch of the window background behind the component. It works on every Android version.
- *  - Dialogs, sheets and menus live in their own windows, so the screen behind them is blurred with a RenderEffect (Android 12+, see [GlassWindow]).
  */
 
 /** Lowest container opacity, reached at 100% glass blur. */
 private const val MIN_GLASS_ALPHA = 0.55f
-
-/** Window blur radius at 100% glass blur. */
-private const val MAX_WINDOW_BLUR_DP = 24f
 
 /** Where the window background was last painted. Glass parts paint the matching patch of it. */
 class GlassBackdrop {
@@ -130,45 +119,4 @@ fun glassTopBarColors(): TopAppBarColors {
         containerColor = MaterialTheme.colorScheme.surface.copy(alpha = a.barAlpha()),
         scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
     )
-}
-
-/**
- * Blurs the screen while a dialog, sheet or menu is open. Those are separate windows, so the activity loses focus when one shows up.
- * Needs Android 12 or newer; older versions just get the translucent containers.
- */
-object GlassWindow {
-    @Volatile
-    var strength: Float = 0f
-
-    private var animator: ValueAnimator? = null
-    private var current = 0f
-
-    fun update(activity: Activity, behindOtherWindow: Boolean) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        val content = activity.findViewById<View>(android.R.id.content) ?: return
-        val radiusDp = strength.coerceIn(0f, 1f) * MAX_WINDOW_BLUR_DP
-        val target = if (behindOtherWindow && radiusDp > 0f && !activity.isInMultiWindowMode) {
-            radiusDp * content.resources.displayMetrics.density
-        } else {
-            0f
-        }
-        animator?.cancel()
-        if (target == current) {
-            setBlur(content, target)
-            return
-        }
-        animator = ValueAnimator.ofFloat(current, target).apply {
-            duration = 140
-            addUpdateListener {
-                current = it.animatedValue as Float
-                setBlur(content, current)
-            }
-            start()
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.S)
-    private fun setBlur(view: View, radius: Float) {
-        view.setRenderEffect(if (radius >= 0.5f) RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP) else null)
-    }
 }

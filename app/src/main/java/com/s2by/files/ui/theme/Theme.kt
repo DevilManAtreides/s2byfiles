@@ -63,7 +63,6 @@ fun StrataTheme(
         if (customBackground) glass.copy(background = glass.background.copy(alpha = 0f)) else glass
     }
     val backdrop = remember { GlassBackdrop() }
-    SideEffect { GlassWindow.strength = appearance.componentBlur }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
