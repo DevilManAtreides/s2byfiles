@@ -118,21 +118,21 @@ private fun FolderCanvas(extent: Dp, base: Color, container: Color, withPaper: B
 }
 
 private object FolderBitmapCache {
-    private var path = ""
-    private var image: ImageBitmap? = null
+    private val map = object : LinkedHashMap<String, ImageBitmap>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?): Boolean = size > 32
+    }
 
     @Synchronized
-    fun get(path: String): ImageBitmap? = if (this.path == path) image else null
+    fun get(path: String): ImageBitmap? = map[path]
 
     @Synchronized
     fun put(path: String, image: ImageBitmap?) {
-        this.path = path
-        this.image = image
+        if (image != null) map[path] = image
     }
 }
 
 @Composable
-private fun rememberFolderBitmap(path: String): ImageBitmap? {
+fun rememberFolderBitmap(path: String): ImageBitmap? {
     val state = produceState<ImageBitmap?>(initialValue = FolderBitmapCache.get(path), key1 = path) {
         if (path.isBlank()) {
             value = null
@@ -152,11 +152,31 @@ private fun rememberFolderBitmap(path: String): ImageBitmap? {
     return state.value
 }
 
+/** A user-supplied icon image. Shows [fallback] while it loads or if it can't be read. */
+@Composable
+fun CustomIconImage(path: String, extent: Dp, tint: Color?, contentDescription: String?, fallback: @Composable () -> Unit) {
+    val bitmap = rememberFolderBitmap(path)
+    if (bitmap == null) {
+        fallback()
+    } else {
+        Image(
+            bitmap = bitmap,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(extent),
+            contentScale = ContentScale.Fit,
+            colorFilter = if (tint != null) ColorFilter.tint(tint) else null,
+        )
+    }
+}
+
 /** Copies a picked image into app storage as a small PNG (keeps transparency). Returns the saved path, or null on failure. */
 object FolderIconStore {
     private const val MAX_SIDE = 256
 
-    fun saveFromUri(context: Context, uri: Uri): String? {
+    fun saveFromUri(context: Context, uri: Uri): String? = saveTo(context, uri, File(context.filesDir, "folder-icons"), "folder")
+
+    /** Saves into [dir] as <baseName>-<time>.png, replacing older files with the same base name. */
+    fun saveTo(context: Context, uri: Uri, dir: File, baseName: String): String? {
         try {
             val resolver = context.contentResolver
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -173,10 +193,9 @@ object FolderIconStore {
             } else {
                 decoded
             }
-            val dir = File(context.filesDir, "folder-icons")
             dir.mkdirs()
-            dir.listFiles()?.forEach { it.delete() }
-            val out = File(dir, "folder-${System.currentTimeMillis()}.png")
+            dir.listFiles()?.filter { it.name.startsWith("$baseName-") }?.forEach { it.delete() }
+            val out = File(dir, "$baseName-${System.currentTimeMillis()}.png")
             out.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             return out.absolutePath
         } catch (e: Exception) {

@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RoundedCorner
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Image
@@ -40,6 +42,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -55,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -70,6 +74,10 @@ import com.s2by.files.core.i18n.tr
 import com.s2by.files.core.data.StrataSettings
 import com.s2by.files.core.model.AppearancePrefs
 import com.s2by.files.core.model.BackgroundMode
+import com.s2by.files.core.model.typeColor
+import com.s2by.files.core.model.typeImage
+import com.s2by.files.core.model.withTypeColor
+import com.s2by.files.core.model.withTypeImage
 import com.s2by.files.core.model.FolderStyle
 import com.s2by.files.core.model.ContrastLevel
 import com.s2by.files.core.model.CornerStyle
@@ -83,11 +91,13 @@ import com.s2by.files.core.util.Formatters
 import com.s2by.files.feature.color.ColorPickerDialog
 import com.s2by.files.ui.theme.KindPalette
 import com.s2by.files.ui.theme.BackgroundStore
+import com.s2by.files.ui.theme.CustomIconImage
 import com.s2by.files.ui.theme.FolderGlyph
 import com.s2by.files.ui.theme.FolderIcon
 import com.s2by.files.ui.theme.FolderIconStore
 import com.s2by.files.ui.theme.StrataColors
 import com.s2by.files.ui.theme.toShape
+import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -98,6 +108,8 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
     val a = settings.appearance
     var bgPicker by remember { mutableStateOf(0) }
     var folderPicker by remember { mutableStateOf(false) }
+    var typeColorFor by remember { mutableStateOf<FileKind?>(null) }
+    var typeImageFor by remember { mutableStateOf<FileKind?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -113,6 +125,17 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
             scope.launch {
                 val saved = withContext(Dispatchers.IO) { FolderIconStore.saveFromUri(context, uri) }
                 if (saved != null) act.appearance { it.copy(folderStyle = FolderStyle.CUSTOM, folderImage = saved) }
+            }
+        }
+    }
+    val typeImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val kind = typeImageFor
+        if (uri != null && kind != null) {
+            scope.launch {
+                val saved = withContext(Dispatchers.IO) {
+                    FolderIconStore.saveTo(context, uri, File(context.filesDir, "type-icons"), kind.name)
+                }
+                if (saved != null) act.appearance { it.withTypeImage(kind.name, saved) }
             }
         }
     }
@@ -222,6 +245,22 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
                 onChange = { v -> act.appearance { it.copy(barOpacity = v) } },
             )
         }
+        SettingsGroup("File type icons") {
+            custom(title = "Colors and icons", summary = "Tap an icon to upload your own, tap the dot to pick a color") {
+                FileKind.entries.filter { it != FileKind.FOLDER }.forEach { kind ->
+                    TypeIconRow(
+                        a,
+                        kind,
+                        onImage = {
+                            typeImageFor = kind
+                            typeImagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        onColor = { typeColorFor = kind },
+                        onReset = { act.appearance { it.withTypeColor(kind.name, null).withTypeImage(kind.name, null) } },
+                    )
+                }
+            }
+        }
         SettingsGroup("Folder icons") {
             custom(title = "Style", summary = a.folderStyle.title, icon = Icons.Rounded.Folder) {
                 FolderStyleGrid(a) { st -> act.appearance { it.copy(folderStyle = st) } }
@@ -294,6 +333,17 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
             onDismiss = { folderPicker = false },
         )
     }
+    typeColorFor?.let { kind ->
+        ColorPickerDialog(
+            initial = a.typeColor(kind.name) ?: 0xFF4CAF50.toInt(),
+            title = stringResource(kind.label),
+            onPick = { picked ->
+                typeColorFor = null
+                act.appearance { it.withTypeColor(kind.name, picked or (0xFF shl 24)) }
+            },
+            onDismiss = { typeColorFor = null },
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -326,6 +376,38 @@ private fun FolderStyleGrid(a: AppearancePrefs, onSelect: (FolderStyle) -> Unit)
                 }
                 Text(st.title, style = MaterialTheme.typography.labelSmall, maxLines = 1)
             }
+        }
+    }
+}
+
+@Composable
+private fun TypeIconRow(a: AppearancePrefs, kind: FileKind, onImage: () -> Unit, onColor: () -> Unit, onReset: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val tile = KindPalette.colors(kind, a.colorfulIcons, colors, darkNow(a))
+    val tint = a.typeColor(kind.name)?.let { Color(it) }
+    val image = a.typeImage(kind.name)
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(44.dp).clip(a.iconShape.toShape()).clickable(onClick = onImage), contentAlignment = Alignment.Center) {
+            val plain: @Composable () -> Unit = {
+                Box(
+                    Modifier.size(44.dp).background(if (tint != null) lerp(tile.container, tint, 0.22f) else tile.container),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(kind.icon, contentDescription = null, tint = tint ?: tile.content, modifier = Modifier.size(24.dp))
+                }
+            }
+            if (image != null) CustomIconImage(image, 44.dp, null, null, plain) else plain()
+        }
+        Text(stringResource(kind.label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Box(Modifier.clip(CircleShape).clickable(onClick = onColor).padding(4.dp)) {
+            ColorDot((tint ?: tile.content).toArgb())
+        }
+        IconButton(onClick = onReset, enabled = tint != null || image != null) {
+            Icon(Icons.Rounded.Close, contentDescription = "Reset")
         }
     }
 }

@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -77,6 +78,9 @@ import com.s2by.files.feature.explorer.dnd.fileGestures
 import com.s2by.files.feature.explorer.dnd.rememberDropAnimation
 import com.s2by.files.ui.LocalSettings
 import com.s2by.files.ui.LocalUiDensity
+import com.s2by.files.core.model.typeColor
+import com.s2by.files.core.model.typeImage
+import com.s2by.files.ui.theme.CustomIconImage
 import com.s2by.files.ui.theme.FolderIcon
 import com.s2by.files.ui.theme.KindPalette
 import com.s2by.files.ui.theme.LocalAppearance
@@ -407,19 +411,25 @@ private fun KindIcon(item: FileItem, iconSize: Dp, shape: Shape) {
     if (kind == FileKind.FOLDER) {
         FolderIcon(iconSize, shape, tile.container, tile.content)
     } else {
-        Box(
-            Modifier
-                .size(iconSize)
-                .clip(shape)
-                .background(tile.container),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                kind.icon,
-                contentDescription = stringResource(kind.label),
-                tint = tile.content,
-                modifier = Modifier.padding(iconSize * 0.22f),
-            )
+        val customImage = settings.appearance.typeImage(kind.name)
+        val customColor = settings.appearance.typeColor(kind.name)?.let { Color(it) }
+        val label = stringResource(kind.label)
+        val plain: @Composable () -> Unit = {
+            Box(
+                Modifier
+                    .size(iconSize)
+                    .clip(shape)
+                    .background(if (customColor != null) lerp(tile.container, customColor, 0.22f) else tile.container),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    kind.icon,
+                    contentDescription = label,
+                    tint = customColor ?: tile.content,
+                    modifier = Modifier.padding(iconSize * 0.22f),
+                )
+            }
         }
+        if (customImage != null) CustomIconImage(customImage, iconSize, null, label, plain) else plain()
     }
 }

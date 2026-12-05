@@ -119,6 +119,8 @@ data class AppearancePrefs(
     val listIconDp: Int = 0,
     val listRowPadDp: Int = -1,
     val barOpacity: Float = 1f,
+    val typeColors: String = "",
+    val typeIcons: String = "",
 ) {
     companion object {
         const val MIN_TEXT_SCALE = 0.85f
@@ -126,4 +128,30 @@ data class AppearancePrefs(
 
         fun textScale(value: Float): Float = ((value.coerceIn(MIN_TEXT_SCALE, MAX_TEXT_SCALE) * 20).let { kotlin.math.round(it) }) / 20f
     }
+}
+
+private fun parseTypeMap(s: String): Map<String, String> =
+    s.split(';').mapNotNull { e ->
+        val i = e.indexOf('=')
+        if (i <= 0) null else e.substring(0, i) to e.substring(i + 1)
+    }.toMap()
+
+private fun encodeTypeMap(m: Map<String, String>): String = m.entries.joinToString(";") { "${it.key}=${it.value}" }
+
+/** Custom color for a file type (FileKind name), or null to use the theme's color. */
+fun AppearancePrefs.typeColor(kind: String): Int? = parseTypeMap(typeColors)[kind]?.toIntOrNull()
+
+/** Custom icon image path for a file type (FileKind name), or null. */
+fun AppearancePrefs.typeImage(kind: String): String? = parseTypeMap(typeIcons)[kind]?.takeIf { it.isNotBlank() }
+
+fun AppearancePrefs.withTypeColor(kind: String, color: Int?): AppearancePrefs {
+    val m = parseTypeMap(typeColors).toMutableMap()
+    if (color == null) m.remove(kind) else m[kind] = color.toString()
+    return copy(typeColors = encodeTypeMap(m))
+}
+
+fun AppearancePrefs.withTypeImage(kind: String, path: String?): AppearancePrefs {
+    val m = parseTypeMap(typeIcons).toMutableMap()
+    if (path.isNullOrBlank()) m.remove(kind) else m[kind] = path
+    return copy(typeIcons = encodeTypeMap(m))
 }

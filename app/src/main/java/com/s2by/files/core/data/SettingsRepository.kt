@@ -203,6 +203,8 @@ class SettingsRepository(private val context: Context) {
         val LIST_ICON_DP = intPreferencesKey("list_icon_dp")
         val LIST_ROW_PAD_DP = intPreferencesKey("list_row_pad_dp")
         val BAR_OPACITY = floatPreferencesKey("bar_opacity")
+        val TYPE_COLORS = stringPreferencesKey("type_colors")
+        val TYPE_ICONS = stringPreferencesKey("type_icons")
 
         val BOOLEANS = listOf(
             SORT_DESC, DIRS_FIRST, SHOW_HIDDEN, DYNAMIC, PURE_BLACK, COLORFUL_ICONS, HAPTICS, SOUNDS, SOUNDS_IN_SILENT, THUMBNAILS, APK_ICONS, SHOW_DATE,
@@ -215,7 +217,7 @@ class SettingsRepository(private val context: Context) {
         val INTS = listOf(SEED, BG_COLOR, BG_COLOR2, FOLDER_COLOR, LIST_ICON_DP, LIST_ROW_PAD_DP, TRASH_CLEAN_DAYS, EDITOR_TAB_WIDTH)
         val FLOATS = listOf(TEXT_SCALE, BG_DIM, BG_BLUR, BAR_OPACITY, EDITOR_TEXT_SIZE)
         val STRINGS = listOf(
-            SORT_BY, FOLDER_SORTS, THEME_MODE, BG_MODE, FOLDER_STYLE, THEME_STYLE, CONTRAST, CORNERS, ICON_SHAPE, MOTION, VIEW_MODE, DATE_STYLE, SIZE_UNITS,
+            SORT_BY, FOLDER_SORTS, THEME_MODE, BG_MODE, FOLDER_STYLE, TYPE_COLORS, THEME_STYLE, CONTRAST, CORNERS, ICON_SHAPE, MOTION, VIEW_MODE, DATE_STYLE, SIZE_UNITS,
             START_FOLDER, START_PATH, CONFLICT, UI_DENSITY, OPEN_DEFAULTS, EDITOR_THEME, APK_EXTRACT_DIR, APK_NAME_PATTERN,
             RENAME_HISTORY, RECENT_COLORS, PLUGIN_PINS, LAST_LEFT, LAST_RIGHT, RUN_COMMANDS, READER_THEME, READER_SPOTS, READER_MARKS,
             ACTION_LAYOUT, LOCK_DELAY, VAULT_LOCK_DELAY,
@@ -437,6 +439,8 @@ class SettingsRepository(private val context: Context) {
             listIconDp = (p[Keys.LIST_ICON_DP] ?: 0).coerceIn(0, 96),
             listRowPadDp = (p[Keys.LIST_ROW_PAD_DP] ?: -1).coerceIn(-1, 32),
             barOpacity = (p[Keys.BAR_OPACITY] ?: 1f).coerceIn(0.2f, 1f),
+            typeColors = p[Keys.TYPE_COLORS] ?: "",
+            typeIcons = p[Keys.TYPE_ICONS] ?: "",
         )
 
         private fun writeAppearance(p: MutablePreferences, a: AppearancePrefs) {
@@ -468,6 +472,8 @@ class SettingsRepository(private val context: Context) {
             p[Keys.LIST_ICON_DP] = a.listIconDp
             p[Keys.LIST_ROW_PAD_DP] = a.listRowPadDp
             p[Keys.BAR_OPACITY] = a.barOpacity
+            p[Keys.TYPE_COLORS] = a.typeColors
+            p[Keys.TYPE_ICONS] = a.typeIcons
         }
 
         internal fun readList(p: Preferences) = ListPrefs(
