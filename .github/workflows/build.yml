@@ -63,6 +63,23 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+      # Optimized (R8) build signed with the debug key. Installs next to the debug app, and feels like a release build.
+      # Use this one to judge speed: the debug build is unoptimized and much slower.
+      - name: Build the optimized test APK
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        continue-on-error: true
+        run: ./gradlew --stacktrace :app:assembleMinified
+
+      - name: Upload the optimized test APK
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: s2byfiles-optimized
+          path: app/build/outputs/apk/minified/*.apk
+          retention-days: 14
+          if-no-files-found: error
+
       - name: Signing key
         if: startsWith(github.ref, 'refs/tags/v')
         env:
