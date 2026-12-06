@@ -153,9 +153,10 @@ fun FileRow(
         }
         Spacer(Modifier.width(if (iconDp <= 30) 8.dp else 10.dp))
         Column(Modifier.weight(1f)) {
-            val title = remember(item.name, item.isDirectory, list.showExtensions) {
-                isolated(Formatters.displayName(item.name, item.isDirectory, list.showExtensions))
+            val rawTitle = remember(item.name, item.isDirectory, list.showExtensions) {
+                Formatters.displayName(item.name, item.isDirectory, list.showExtensions)
             }
+            val title = isolated(rawTitle)
             Text(
                 title,
                 style = MaterialTheme.typography.bodyMedium,
