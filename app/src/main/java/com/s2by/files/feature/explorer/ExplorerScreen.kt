@@ -86,10 +86,6 @@ import com.s2by.files.core.termux.TermuxProjects
 import com.s2by.files.core.util.FileKind
 import com.s2by.files.core.util.FileKinds
 import com.s2by.files.core.util.IntentUtils
-import com.s2by.files.feature.explorer.dnd.DragLayer
-import com.s2by.files.feature.explorer.dnd.FileDragState
-import com.s2by.files.feature.explorer.dnd.LocalFileDrag
-import com.s2by.files.feature.explorer.dnd.dragHost
 import com.s2by.files.feature.apk.SignApkDialog
 import com.s2by.files.feature.explorer.components.BatchRenameDialog
 import com.s2by.files.feature.explorer.components.BookmarkActions

@@ -45,13 +45,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -71,11 +69,6 @@ import com.s2by.files.core.model.ListPrefs
 import com.s2by.files.core.util.FileKind
 import com.s2by.files.core.util.FileKinds
 import com.s2by.files.core.util.Formatters
-import com.s2by.files.feature.explorer.dnd.DropHalo
-import com.s2by.files.feature.explorer.dnd.DropLook
-import com.s2by.files.feature.explorer.dnd.dropHaloBehind
-import com.s2by.files.feature.explorer.dnd.fileGestures
-import com.s2by.files.feature.explorer.dnd.rememberDropAnimation
 import com.s2by.files.ui.LocalSettings
 import com.s2by.files.ui.LocalUiDensity
 import com.s2by.files.core.model.typeColor
@@ -100,8 +93,6 @@ fun FileRow(
     onIconClick: () -> Unit,
     modifier: Modifier = Modifier,
     flashPulses: Int = FLASH_PULSES,
-    drop: DropLook = DropLook.NONE,
-    onDragStart: ((Offset, PointerId) -> Boolean)? = null,
 ) {
     val motion = MaterialTheme.motionScheme
     val colors = MaterialTheme.colorScheme
@@ -115,28 +106,23 @@ fun FileRow(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.96f else 1f, motion.fastSpatialSpec(), label = "press")
-    val look = rememberDropAnimation(drop)
     val background by animateColorAsState(
         when {
-            drop.hovered -> colors.primaryContainer.copy(alpha = 0.6f)
             selected -> colors.secondaryContainer
             else -> Color.Transparent
         },
         motion.defaultEffectsSpec(),
         label = "rowBg",
     )
-    val ghostAlpha by animateFloatAsState(if (drop.ghosted) 0.36f else 1f, motion.defaultEffectsSpec(), label = "rowGhost")
     val flash = rememberFlash(flashKey, flashPulses)
     val flashColor = colors.primary.copy(alpha = 0.32f)
 
     Row(
         modifier
-            .then(drop.spot)
             .fillMaxWidth()
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-                alpha = ghostAlpha
             }
             .clip(MaterialTheme.shapes.medium)
             .background(background)
@@ -144,13 +130,11 @@ fun FileRow(
                 val a = flash.value
                 if (a > 0f) drawRect(flashColor, alpha = a)
             }
-            .fileGestures(interaction, onClick, onLongClick, onDragStart)
+            .fileGestures(interaction, onClick, onLongClick)
             .padding(horizontal = 6.dp, vertical = rowPadDp.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DropHalo(look, drop.anchor) {
-            Leading(item, selected, showThumbnail, iconSize, if (settings.behavior.iconTapSelects) onIconClick else null)
-        }
+        Leading(item, selected, showThumbnail, iconSize, if (settings.behavior.iconTapSelects) onIconClick else null)
         Spacer(Modifier.width(if (iconDp <= 30) 8.dp else 10.dp))
         Column(Modifier.weight(1f)) {
             val rawTitle = remember(item.name, item.isDirectory, list.showExtensions) {
@@ -208,8 +192,6 @@ fun FileTile(
     onIconClick: () -> Unit,
     modifier: Modifier = Modifier,
     flashPulses: Int = FLASH_PULSES,
-    drop: DropLook = DropLook.NONE,
-    onDragStart: ((Offset, PointerId) -> Boolean)? = null,
 ) {
     val motion = MaterialTheme.motionScheme
     val colors = MaterialTheme.colorScheme
@@ -218,29 +200,24 @@ fun FileTile(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.95f else 1f, motion.fastSpatialSpec(), label = "press")
-    val look = rememberDropAnimation(drop)
     val background by animateColorAsState(
         when {
-            drop.hovered -> colors.primaryContainer
             selected -> colors.secondaryContainer
             else -> colors.surfaceContainerLow
         },
         motion.defaultEffectsSpec(),
         label = "tileBg",
     )
-    val ghostAlpha by animateFloatAsState(if (drop.ghosted) 0.36f else 1f, motion.defaultEffectsSpec(), label = "tileGhost")
     val flash = rememberFlash(flashKey, flashPulses)
     val flashColor = colors.primary.copy(alpha = 0.32f)
     val shape = settings.appearance.iconShape.toShape()
     val kind = FileKinds.of(item)
     Column(
         modifier
-            .then(drop.spot)
             .fillMaxWidth()
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-                alpha = ghostAlpha
             }
             .clip(MaterialTheme.shapes.large)
             .background(background)
@@ -248,12 +225,12 @@ fun FileTile(
                 val a = flash.value
                 if (a > 0f) drawRect(flashColor, alpha = a)
             }
-            .fileGestures(interaction, onClick, onLongClick, onDragStart)
+            .fileGestures(interaction, onClick, onLongClick)
             .padding(6.dp)
             .testTag("file-tile"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).then(drop.anchor).dropHaloBehind(look, reach = 0.72f), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
             val picture = showThumbnail && list.thumbnails && (kind == FileKind.IMAGE || kind == FileKind.VIDEO)
             val apk = showThumbnail && list.apkIcons && kind == FileKind.APK
             when {

@@ -1,0 +1,61 @@
+git pull origin main
+
+git apply --check s2byfiles-frosted-glass-rebased.patch
+diff --git a/app/src/main/java/com/s2by/files/ui/theme/Glass.kt b/app/src/main/java/com/s2by/files/ui/theme/Glass.kt
+--- a/app/src/main/java/com/s2by/files/ui/theme/Glass.kt
++++ b/app/src/main/java/com/s2by/files/ui/theme/Glass.kt
+@@ -59,7 +59,8 @@ class GlassBackdrop {
+     var size by mutableStateOf(IntSize.Zero)
+
+     /** Capture of the window content made by [glassSource]; null when real blur is not active. */
+-    var layer: GraphicsLayer? = null
++    // Observable so dialog and popup panes recompose when the window capture becomes available.
++    var layer by mutableStateOf<GraphicsLayer?>(null)
+
+     /** Window position of the node that made [layer]. */
+     var sourceOrigin: Offset = Offset.Zero
+diff --git a/app/src/main/java/com/s2by/files/ui/expressive/ExpressiveMenu.kt b/app/src/main/java/com/s2by/files/ui/expressive/ExpressiveMenu.kt
+--- a/app/src/main/java/com/s2by/files/ui/expressive/ExpressiveMenu.kt
++++ b/app/src/main/java/com/s2by/files/ui/expressive/ExpressiveMenu.kt
+@@ -1,5 +1,6 @@
+ package com.s2by.files.ui.expressive
+
++import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.height
+@@ -17,7 +18,9 @@ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Shape
+ import androidx.compose.ui.graphics.vector.ImageVector
+ import androidx.compose.ui.unit.dp
++import com.s2by.files.ui.theme.glassPane
+
+ class MenuEntry(
+     val text: String,
+@@ -39,9 +42,12 @@ fun ExpressiveMenu(expanded: Boolean, onDismiss: () -> Unit, groups: List<List<MenuEntry>>, modifier: Modifier = Modifier) {
+             shown.forEachIndexed { gi, group ->
+                 if (gi > 0) Spacer(Modifier.height(2.dp))
+-                DropdownMenuGroup(
+-                    shapes = MenuDefaults.groupShape(gi, shown.size),
+-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+-                ) {
++                val groupShape: Shape = MenuDefaults.groupShape(gi, shown.size)
++                // DropdownMenuPopup is hosted in a separate window; sample the main-window backdrop.
++                Box(Modifier.glassPane(groupShape)) {
++                    DropdownMenuGroup(
++                        shapes = groupShape,
++                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
++                    ) {
+                     group.forEachIndexed { i, entry ->
+                         DropdownMenuItem(
+                             onClick = entry.onClick,
+@@ -62,6 +68,7 @@ fun ExpressiveMenu(expanded: Boolean, onDismiss: () -> Unit, groups: List<List<MenuEntry>>, modifier: Modifier = Modifier) {
+                             enabled = entry.enabled,
+                         )
+                     }
++                    }
+                 }
+             }
+         }
