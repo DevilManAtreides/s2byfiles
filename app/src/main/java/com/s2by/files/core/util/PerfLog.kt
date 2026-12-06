@@ -30,6 +30,7 @@ object PerfLog {
     private const val MAX_FILE_BYTES = 512 * 1024L
     private const val MAX_LINES = 4000
     private const val COPY_LINES = 400
+    private const val PARALLEL_STAT_FROM = 256
 
     private val lock = Any()
     private val tail = ArrayDeque<String>()
@@ -103,7 +104,12 @@ object PerfLog {
         val t0 = System.nanoTime()
         val files = dir.listFiles()
         val t1 = System.nanoTime()
-        val items = files?.map { FileItem.of(it) }
+        val items = if (files != null && files.size >= PARALLEL_STAT_FROM) {
+            // Shared storage answers several requests at once, so big folders are read in parallel.
+            files.asList().parallelStream().map { FileItem.of(it) }.collect(java.util.stream.Collectors.toList())
+        } else {
+            files?.map { FileItem.of(it) }
+        }
         val t2 = System.nanoTime()
         i("list", "${dir.path} files=${files?.size ?: -1} listFiles=${(t1 - t0) / 1_000_000}ms stat=${(t2 - t1) / 1_000_000}ms")
         return items

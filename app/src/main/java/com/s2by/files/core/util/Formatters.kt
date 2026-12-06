@@ -133,8 +133,17 @@ object Formatters {
     private fun time(s: Style, epochMillis: Long, use24Hour: Boolean, zone: TimeZone): String =
         format(s, if (use24Hour) "HH:mm" else "h:mm a", epochMillis, zone)
 
-    private fun format(s: Style, pattern: String, epochMillis: Long, zone: TimeZone): String =
-        SimpleDateFormat(pattern, s.locale).apply { timeZone = zone }.format(Date(epochMillis))
+    // SimpleDateFormat is slow to create and not thread-safe, so each thread keeps its own.
+    private val formatCache = object : ThreadLocal<HashMap<String, SimpleDateFormat>>() {
+        override fun initialValue(): HashMap<String, SimpleDateFormat> = HashMap()
+    }
+
+    private fun format(s: Style, pattern: String, epochMillis: Long, zone: TimeZone): String {
+        val cache = formatCache.get() ?: HashMap<String, SimpleDateFormat>().also { formatCache.set(it) }
+        val f = cache.getOrPut(s.locale.toLanguageTag() + "|" + pattern) { SimpleDateFormat(pattern, s.locale) }
+        if (f.timeZone != zone) f.timeZone = zone
+        return f.format(Date(epochMillis))
+    }
 
     private fun sameDay(a: Long, b: Long, zone: TimeZone): Boolean {
         val ca = calendar(a, zone)

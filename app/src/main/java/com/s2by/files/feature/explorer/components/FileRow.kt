@@ -153,14 +153,19 @@ fun FileRow(
         }
         Spacer(Modifier.width(if (iconDp <= 30) 8.dp else 10.dp))
         Column(Modifier.weight(1f)) {
+            val title = remember(item.name, item.isDirectory, list.showExtensions) {
+                isolated(Formatters.displayName(item.name, item.isDirectory, list.showExtensions))
+            }
             Text(
-                isolated(Formatters.displayName(item.name, item.isDirectory, list.showExtensions)),
+                title,
                 style = MaterialTheme.typography.bodyMedium,
                 fontSize = density.nameSp.sp,
                 maxLines = if (list.wrapNames) 3 else density.nameMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
-            val date = if (list.showDate) Formatters.listDate(item.lastModified, list.dateStyle, list.use24Hour) else null
+            val date = remember(item.lastModified, list.showDate, list.dateStyle, list.use24Hour) {
+                if (list.showDate) Formatters.listDate(item.lastModified, list.dateStyle, list.use24Hour) else null
+            }
             val info = trailingInfo(item, list)
             if (date != null || info != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -289,7 +294,10 @@ fun FileTile(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 6.dp),
         )
-        val info = trailingInfo(item, list) ?: if (list.showDate) Formatters.listDate(item.lastModified, list.dateStyle, list.use24Hour) else null
+        val dateText = remember(item.lastModified, list.showDate, list.dateStyle, list.use24Hour) {
+            if (list.showDate) Formatters.listDate(item.lastModified, list.dateStyle, list.use24Hour) else null
+        }
+        val info = trailingInfo(item, list) ?: dateText
         if (info != null) {
             Text(info, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -321,11 +329,16 @@ private const val FLASH_FADE_MS = 520
 fun flashDurationMs(pulses: Int): Long = (pulses * (FLASH_IN_MS + FLASH_OUT_MS) + FLASH_FADE_MS).toLong()
 
 @Composable
-private fun trailingInfo(item: FileItem, list: ListPrefs): String? = when {
-    item.isSymlink -> stringResource(R.string.explorer_link)
-    item.isDirectory -> null
-    !list.showSize -> null
-    else -> Formatters.size(item.size, list.sizeUnits)
+private fun trailingInfo(item: FileItem, list: ListPrefs): String? {
+    val linkLabel = stringResource(R.string.explorer_link)
+    return remember(item.isSymlink, item.isDirectory, item.size, list.showSize, list.sizeUnits, linkLabel) {
+        when {
+            item.isSymlink -> linkLabel
+            item.isDirectory -> null
+            !list.showSize -> null
+            else -> Formatters.size(item.size, list.sizeUnits)
+        }
+    }
 }
 
 @Composable
