@@ -1,6 +1,6 @@
 package com.s2by.files.feature.apps
 
-import com.s2by.files.ui.theme.GlassDropdownMenu
+import com.s2by.files.ui.theme.glassMenu
 import com.s2by.files.core.i18n.separator
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -177,7 +177,7 @@ fun AppsScreen(
                         }
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.apps_options)) }
-                            GlassDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.glassMenu()) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.apps_show_system)) },
                                     trailingIcon = { Checkbox(checked = s.showSystem, onCheckedChange = null) },

@@ -1,6 +1,6 @@
 package com.s2by.files.feature.apk
 
-import com.s2by.files.ui.theme.GlassDropdownMenu
+import com.s2by.files.ui.theme.glassMenu
 import com.s2by.files.core.i18n.separator
 import android.graphics.Bitmap
 import android.net.Uri
@@ -222,7 +222,7 @@ private fun Header(s: ApkDialogState, onExtractIcon: () -> Unit) {
             } else {
                 Icon(Icons.Rounded.Android, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
             }
-            GlassDropdownMenu(expanded = iconMenu, onDismissRequest = { iconMenu = false }) {
+            DropdownMenu(expanded = iconMenu, onDismissRequest = { iconMenu = false }, modifier = Modifier.glassMenu()) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.apk_extract_icon_png)) }, onClick = { iconMenu = false; onExtractIcon() })
             }
         }
@@ -400,7 +400,7 @@ private fun ButtonRow(
                 Text(stringResource(R.string.apk_function))
                 Icon(Icons.Rounded.ArrowDropDown, contentDescription = null)
             }
-            GlassDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.glassMenu()) {
                 val pkg = s.manifest?.packageName
                 if (s.manifest != null) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.apk_clone_coexist)) }, onClick = { menu = false; onClone() })

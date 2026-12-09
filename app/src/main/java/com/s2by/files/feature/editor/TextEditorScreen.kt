@@ -1,6 +1,6 @@
 package com.s2by.files.feature.editor
 
-import com.s2by.files.ui.theme.GlassDropdownMenu
+import com.s2by.files.ui.theme.glassMenu
 import com.s2by.files.core.i18n.separator
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -553,7 +553,7 @@ private fun EditorMenu(
     onProcessText: () -> Unit,
     onPreview: (() -> Unit)?,
 ) {
-    GlassDropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, modifier = Modifier.glassMenu()) {
         if (onPreview != null) DropdownMenuItem(text = { Text(stringResource(R.string.editor_preview)) }, onClick = onPreview)
         DropdownMenuItem(text = { Text(stringResource(R.string.editor_menu_go_to_line)) }, onClick = { onDialog(EditorDialog.GoToLine) }, enabled = !state.tooLarge)
         DropdownMenuItem(text = { Text(stringResource(R.string.editor_menu_color)) }, onClick = onColor, enabled = !state.tooLarge && !state.readOnly)

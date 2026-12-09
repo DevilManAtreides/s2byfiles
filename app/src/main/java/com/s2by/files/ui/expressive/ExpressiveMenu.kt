@@ -18,10 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.s2by.files.ui.theme.GlassKind
-import com.s2by.files.ui.theme.LocalAppearance
-import com.s2by.files.ui.theme.blurOf
-import com.s2by.files.ui.theme.glassMenu
 
 class MenuEntry(
     val text: String,
@@ -36,15 +32,12 @@ class MenuEntry(
 fun ExpressiveMenu(expanded: Boolean, onDismiss: () -> Unit, groups: List<List<MenuEntry>>, modifier: Modifier = Modifier) {
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss, modifier = modifier) {
         val shown = groups.filter { it.isNotEmpty() }
-        // With the menu blur on, the groups turn translucent so the blurred copy of the app shows through them.
-        val glass = LocalAppearance.current.blurOf(GlassKind.MENUS) > 0f
-        val groupColor = MaterialTheme.colorScheme.surfaceContainerHigh.let { if (glass) it.copy(alpha = 0.55f) else it }
-        Column(Modifier.glassMenu().verticalScroll(rememberScrollState())) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
             shown.forEachIndexed { gi, group ->
                 if (gi > 0) Spacer(Modifier.height(2.dp))
                 DropdownMenuGroup(
                     shapes = MenuDefaults.groupShape(gi, shown.size),
-                    containerColor = groupColor,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
                     group.forEachIndexed { i, entry ->
                         DropdownMenuItem(
