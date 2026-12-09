@@ -12,6 +12,7 @@ import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
@@ -33,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -159,12 +161,12 @@ fun Modifier.glassBlur(shape: Shape = RectangleShape, kind: GlassKind = GlassKin
     val a = LocalAppearance.current
     val strength = a.blurOf(kind)
     if (strength <= 0f) return this
-    return backgroundPatchGlass(shape, a, strength)
+    return backgroundPatchGlass(shape, a, strength, anchored = kind == GlassKind.DRAWER)
 }
 
 /** Paints a patch of the (pre-blurred) custom background behind the component. */
 @Composable
-private fun Modifier.backgroundPatchGlass(shape: Shape, a: AppearancePrefs, strength: Float): Modifier {
+private fun Modifier.backgroundPatchGlass(shape: Shape, a: AppearancePrefs, strength: Float, anchored: Boolean = false): Modifier {
     val base = LocalBaseBackground.current
     val backdrop = LocalGlassBackdrop.current
     val isImage = a.bgMode == BackgroundMode.IMAGE
@@ -175,8 +177,24 @@ private fun Modifier.backgroundPatchGlass(shape: Shape, a: AppearancePrefs, stre
     val mode = a.bgMode
     val dim = a.bgDim
     var position by remember { mutableStateOf(Offset.Zero) }
+    var coords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    var tick by remember { mutableStateOf(0) }
+    // Bars slide in with a layer translation that never reports a new position, so after every layout follow the real
+    // window position for a few frames until it stops moving.
+    LaunchedEffect(tick) {
+        var stable = 0
+        while (stable < 20) {
+            withFrameNanos { }
+            val c = coords
+            if (c == null || !c.isAttached) break
+            val p = c.positionInWindow()
+            if (p != position) { position = p; stable = 0 } else stable++
+        }
+    }
     return this
-        .onGloballyPositioned { position = it.positionInWindow() }
+        // An anchored component (the drawer) slides in with a layer translation that does not report a new position,
+        // so it is drawn as if it already sat at the window origin, which is where it rests when open.
+        .onGloballyPositioned { if (!anchored) { coords = it; position = it.positionInWindow(); tick++ } }
         .drawBehind {
             val path = shape.createOutline(size, layoutDirection, this).toPath()
             clipPath(path) {
@@ -385,6 +403,14 @@ fun GlassModalBottomSheet(
 /** [glassPane] for a dropdown menu. */
 @Composable
 fun Modifier.glassMenu(): Modifier = glassPane(MenuDefaults.shape, GlassKind.MENUS, grow = 12.dp)
+
+/** A DropdownMenu whose surface blurs the app behind it. The blur is drawn inside the menu content, where it is always in the right place. */
+@Composable
+fun GlassDropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest) {
+        Column(Modifier.glassMenu()) { content() }
+    }
+}
 
 /** Top bar colors that follow the transparency setting. Unchanged Material defaults when transparency is off. */
 @OptIn(ExperimentalMaterial3Api::class)
