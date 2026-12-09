@@ -35,6 +35,7 @@ import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.FlexibleBottomAppBar
 import com.s2by.files.ui.theme.LocalAppearance
 import com.s2by.files.ui.theme.barAlpha
+import com.s2by.files.ui.theme.GlassKind
 import com.s2by.files.ui.theme.glassBlur
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -143,7 +144,7 @@ fun ExplorerBottomBar(
         containerColor = BottomAppBarDefaults.containerColor.copy(alpha = LocalAppearance.current.barAlpha()),
         contentColor = MaterialTheme.colorScheme.onSurface,
         horizontalArrangement = Arrangement.Center,
-        modifier = Modifier.glassBlur().testTag("bottom-bar").pointerInput(Unit) {
+        modifier = Modifier.glassBlur(kind = GlassKind.BOTTOM_BAR).testTag("bottom-bar").pointerInput(Unit) {
             var dragged = 0f
             detectVerticalDragGestures(
                 onDragStart = { dragged = 0f },

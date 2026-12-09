@@ -1,6 +1,7 @@
 package com.s2by.files.feature.explorer.components
 
 import com.s2by.files.ui.asPath
+import com.s2by.files.ui.theme.LocalContentInset
 import com.s2by.files.ui.isolated
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -24,6 +25,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -136,16 +143,41 @@ fun PaneColumn(
             }
         },
     ) {
-        PathHeader(
-            path = state.path,
-            display = displayPath,
-            rootPath = rootPath,
-            highlighted = isActive && showActive,
-            loading = state.loading,
-            viaRoot = state.viaRoot,
-            readOnly = state.readOnly,
-            onLongPress = onJumpTo,
-        )
+        // Under glass the bars cover the screen edges: the header floats just below the top bar and the list runs under both.
+        val inset = LocalContentInset.current
+        val under = inset.calculateTopPadding() > 0.dp || inset.calculateBottomPadding() > 0.dp
+        var headerPx by remember { mutableIntStateOf(0) }
+        val headerBlock: @Composable () -> Unit = {
+            PathHeader(
+                path = state.path,
+                display = displayPath,
+                rootPath = rootPath,
+                highlighted = isActive && showActive,
+                loading = state.loading,
+                viaRoot = state.viaRoot,
+                readOnly = state.readOnly,
+                onLongPress = onJumpTo,
+            )
+        }
+        if (under) {
+            Box(
+                Modifier
+                    .zIndex(1f)
+                    .layout { m, c ->
+                        val p = m.measure(c)
+                        layout(p.width, 0) { p.place(0, 0) }
+                    },
+            ) {
+                Box(Modifier.padding(top = inset.calculateTopPadding()).onSizeChanged { headerPx = it.height }) { headerBlock() }
+            }
+        } else {
+            headerBlock()
+        }
+        val listInset = if (under) {
+            PaddingValues(top = with(LocalDensity.current) { headerPx.toDp() }, bottom = inset.calculateBottomPadding())
+        } else {
+            inset
+        }
 
         val page = FolderPage(
             path = state.path,
@@ -174,6 +206,7 @@ fun PaneColumn(
             modifier = Modifier.fillMaxSize().clipToBounds(),
         ) { folder ->
             val selected = if (folder.path == state.path) state.selected else emptySet()
+            CompositionLocalProvider(LocalContentInset provides listInset) {
             FolderList(
                 folder = folder,
                 selected = selected,
@@ -185,6 +218,7 @@ fun PaneColumn(
                 onToggleSelect = onToggleSelect,
                 onItemMenu = onItemMenu,
             )
+            }
         }
     }
     }
@@ -272,7 +306,7 @@ private fun FolderList(
         state = listState,
         modifier = Modifier
             .fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp).plus(LocalContentInset.current),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         if (hasParent) {
@@ -365,7 +399,7 @@ private fun FolderGrid(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("file-grid"),
-            contentPadding = PaddingValues(4.dp),
+            contentPadding = PaddingValues(4.dp).plus(LocalContentInset.current),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -540,4 +574,12 @@ private fun LogScrolling(name: String, state: ScrollableState) {
     LaunchedEffect(state) {
         snapshotFlow { state.isScrollInProgress }.collect { PerfLog.scrolling(name, it) }
     }
+}
+
+/** Adds two paddings together, side by side. */
+private fun PaddingValues.plus(other: PaddingValues): PaddingValues = object : PaddingValues {
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection) = this@plus.calculateLeftPadding(layoutDirection) + other.calculateLeftPadding(layoutDirection)
+    override fun calculateTopPadding() = this@plus.calculateTopPadding() + other.calculateTopPadding()
+    override fun calculateRightPadding(layoutDirection: LayoutDirection) = this@plus.calculateRightPadding(layoutDirection) + other.calculateRightPadding(layoutDirection)
+    override fun calculateBottomPadding() = this@plus.calculateBottomPadding() + other.calculateBottomPadding()
 }

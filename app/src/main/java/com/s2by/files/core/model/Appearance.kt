@@ -120,6 +120,12 @@ data class AppearancePrefs(
     val listRowPadDp: Int = -1,
     val barOpacity: Float = 1f,
     val componentBlur: Float = 0f,
+    val blurBars: Float = 0f,
+    val blurBottomBar: Float = 0f,
+    val blurDrawer: Float = 0f,
+    val blurDialogs: Float = 0f,
+    val blurSheets: Float = 0f,
+    val blurMenus: Float = 0f,
     val typeColors: String = "",
     val typeIcons: String = "",
 ) {

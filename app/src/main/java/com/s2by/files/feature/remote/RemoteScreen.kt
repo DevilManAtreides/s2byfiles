@@ -1,5 +1,6 @@
 package com.s2by.files.feature.remote
 
+import com.s2by.files.ui.theme.glassMenu
 import com.s2by.files.ui.isolated
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -186,7 +187,7 @@ fun RemoteScreen(
                         var more by remember { mutableStateOf(false) }
                         Box {
                             IconButton(onClick = { more = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.common_more)) }
-                            DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                            DropdownMenu(expanded = more, onDismissRequest = { more = false }, modifier = Modifier.glassMenu()) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.common_new_folder)) },
                                     leadingIcon = { Icon(Icons.Rounded.CreateNewFolder, null) },
@@ -347,7 +348,7 @@ private fun ConnectionsList(
                 trailingContent = {
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.common_more)) }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.glassMenu()) {
                             if (c.protocol == RemoteProtocol.SFTP) {
                                 DropdownMenuItem(text = { Text(stringResource(R.string.remote_ssh_terminal)) }, leadingIcon = { Icon(Icons.Rounded.Terminal, null) }, onClick = { menu = false; onSsh(c) })
                             }
@@ -393,7 +394,7 @@ private fun Browser(
                         trailingContent = {
                             Box {
                                 IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.common_more)) }
-                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.glassMenu()) {
                                     DropdownMenuItem(text = { Text(stringResource(R.string.remote_download)) }, leadingIcon = { Icon(Icons.Rounded.Download, null) }, onClick = { menu = false; onDownload(e) })
                                     DropdownMenuItem(text = { Text(stringResource(R.string.common_rename)) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = { menu = false; renaming = e })
                                     DropdownMenuItem(text = { Text(stringResource(R.string.common_delete)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, onClick = { menu = false; deleting = e })

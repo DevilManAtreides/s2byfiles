@@ -1,5 +1,6 @@
 package com.s2by.files.feature.trash
 
+import com.s2by.files.ui.theme.glassMenu
 import com.s2by.files.ui.isolated
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -250,7 +251,7 @@ private fun TrashRow(
         trailingContent = {
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.common_more)) }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.glassMenu()) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.trash_restore)) },
                         leadingIcon = { Icon(Icons.Rounded.RestoreFromTrash, null) },

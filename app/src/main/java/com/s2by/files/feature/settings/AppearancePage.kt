@@ -248,10 +248,10 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
         }
         SettingsGroup(
             "Glass",
-            footer = "Makes bars, cards, sheets, dialogs and menus translucent. Top bars, the bottom bar and the drawer blur whatever is behind them on Android 12 and newer.",
+            footer = "Makes bars, cards, sheets, dialogs, menus and the drawer see-through. This only changes opacity. The blur is set separately below.",
         ) {
             slider(
-                "Glass blur",
+                "Transparency",
                 a.componentBlur,
                 0f..1f,
                 steps = 9,
@@ -259,6 +259,24 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
                 onChange = { v -> act.appearance { it.copy(componentBlur = v) } },
                 icon = Icons.Rounded.BlurOn,
             )
+        }
+        SettingsGroup(
+            "Blur",
+            footer = "Blur shows through transparent surfaces, so raising a slider also turns Transparency on. Dialogs, sheets and menus blur a copy of the screen taken when they open. Top bars, the bottom bar and the drawer blur the file list scrolling under them (Android 12+, file browser screen).",
+        ) {
+            val blurLabel: (Float) -> String = { if (it <= 0f) "Off" else "${(it * 100).roundToInt()}%" }
+            fun setBlur(v: Float, apply: (AppearancePrefs) -> AppearancePrefs) {
+                act.appearance { cur ->
+                    val next = apply(cur)
+                    if (v > 0f && next.componentBlur <= 0f) next.copy(componentBlur = 0.6f) else next
+                }
+            }
+            slider("Top bars", a.blurBars, 0f..1f, steps = 9, valueLabel = blurLabel, onChange = { v -> setBlur(v) { it.copy(blurBars = v) } })
+            slider("Bottom bar", a.blurBottomBar, 0f..1f, steps = 9, valueLabel = blurLabel, onChange = { v -> setBlur(v) { it.copy(blurBottomBar = v) } })
+            slider("Drawer", a.blurDrawer, 0f..1f, steps = 9, valueLabel = blurLabel, onChange = { v -> setBlur(v) { it.copy(blurDrawer = v) } })
+            slider("Dialogs", a.blurDialogs, 0f..1f, steps = 9, valueLabel = blurLabel, onChange = { v -> setBlur(v) { it.copy(blurDialogs = v) } })
+            slider("Bottom sheets", a.blurSheets, 0f..1f, steps = 9, valueLabel = blurLabel, onChange = { v -> setBlur(v) { it.copy(blurSheets = v) } })
+            slider("Menus", a.blurMenus, 0f..1f, steps = 9, valueLabel = blurLabel, onChange = { v -> setBlur(v) { it.copy(blurMenus = v) } })
         }
         SettingsGroup("File type icons") {
             custom(title = "Colors and icons", summary = "Tap an icon to upload your own, tap the dot to pick a color") {

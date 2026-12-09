@@ -43,6 +43,11 @@ import com.s2by.files.ui.theme.FolderBackdrop
 import com.s2by.files.ui.theme.LocalAppearance
 import com.s2by.files.ui.theme.barAlpha
 import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassSource
+import com.s2by.files.ui.theme.glassMenu
+import com.s2by.files.ui.theme.liveBlur
+import androidx.compose.foundation.layout.PaddingValues
+import com.s2by.files.ui.theme.LocalContentInset
 import com.s2by.files.ui.theme.rememberFolderConfig
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -289,7 +294,7 @@ fun ExplorerScreen(
                         IconButton(onClick = { dialog = Dialog.Sort }) { Icon(Icons.Rounded.SortByAlpha, contentDescription = stringResource(R.string.common_sort)) }
                         Box {
                             IconButton(onClick = { overflow = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.explorer_options)) }
-                            DropdownMenu(expanded = overflow, onDismissRequest = { overflow = false }) {
+                            DropdownMenu(expanded = overflow, onDismissRequest = { overflow = false }, modifier = Modifier.glassMenu()) {
                                 DropdownMenuItem(text = { Text(stringResource(R.string.explorer_refresh_both)) }, onClick = { overflow = false; vm.refreshAll() })
                                 DropdownMenuItem(text = { Text("Folder settings...") }, onClick = { overflow = false; showFolderSettings = true })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.explorer_jump_to_path_more)) }, onClick = { overflow = false; dialog = Dialog.JumpTo(ui.active) })
@@ -390,10 +395,14 @@ fun ExplorerScreen(
             )
         },
     ) { padding ->
+        // With glass on, the lists run under the bars (and get the bar height as content padding) so there is something to blur.
+        val under = LocalAppearance.current.liveBlur()
+        CompositionLocalProvider(LocalContentInset provides if (under) padding else PaddingValues()) {
         Row(
             Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .glassSource()
+                .padding(if (under) PaddingValues() else padding)
                 .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -425,6 +434,7 @@ fun ExplorerScreen(
                 )
                 }
             }
+        }
         }
     }
 
