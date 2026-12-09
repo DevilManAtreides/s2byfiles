@@ -39,7 +39,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.s2by.files.ui.theme.GlassModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
@@ -278,7 +278,7 @@ fun ContentsSheet(
     var tab by remember { mutableIntStateOf(if (doc.outline.isEmpty()) 1 else 0) }
     val version by images.version.collectAsState()
     DisposableEffect(Unit) { onDispose { images.wantThumbs(emptyList()) } }
-    ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = onDismiss, sheetState = sheet) {
+    GlassModalBottomSheet( onDismissRequest = onDismiss, sheetState = sheet) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f)) {
             PrimaryTabRow(selectedTabIndex = tab) {
                 Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.pdf_tab_contents)) }, modifier = Modifier.testTag("tab_contents"))
@@ -412,7 +412,7 @@ fun SearchResultsSheet(
     onDismiss: () -> Unit,
 ) {
     val sheet = rememberSheetState(skipPartiallyExpanded = false)
-    ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = onDismiss, sheetState = sheet) {
+    GlassModalBottomSheet( onDismissRequest = onDismiss, sheetState = sheet) {
         Column(Modifier.fillMaxWidth()) {
             Text(
                 when {

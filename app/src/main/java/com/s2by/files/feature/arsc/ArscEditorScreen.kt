@@ -55,7 +55,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.s2by.files.ui.theme.GlassModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -193,7 +193,7 @@ fun ArscEditorScreen(
     }
 
     s.sheet?.let { res ->
-        ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = { vm.openSheet(null) }, sheetState = rememberSheetState()) {
+        GlassModalBottomSheet( onDismissRequest = { vm.openSheet(null) }, sheetState = rememberSheetState()) {
             ValuesSheet(res) { value -> editing = res to value }
         }
     }

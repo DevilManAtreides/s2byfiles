@@ -21,7 +21,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.s2by.files.ui.theme.GlassModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -199,7 +199,7 @@ fun SortSheet(
     folderName: String = "",
     onThisFolderOnly: (Boolean) -> Unit = {},
 ) {
-    ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = onDismiss) {
+    GlassModalBottomSheet( onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             Text(stringResource(R.string.explorer_sort_by), style = MaterialTheme.typography.titleMedium)
             Row(

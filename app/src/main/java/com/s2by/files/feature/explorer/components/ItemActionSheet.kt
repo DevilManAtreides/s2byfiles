@@ -30,7 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.s2by.files.ui.theme.GlassModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -148,7 +148,7 @@ fun ItemActionSheet(
     val primary = layout.zones[0].filter { it.available(context) }.map(::entry)
     val groups = SheetGroup.entries.map { g -> g to layout.zones[1].filter { it.group == g && it.available(context) }.map(::entry) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.glassSheet().testTag("item-sheet")) {
+    GlassModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag("item-sheet")) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Header(item, kind, local, onCustomize)
             if (primary.isNotEmpty()) {

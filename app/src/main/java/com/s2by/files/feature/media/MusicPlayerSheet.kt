@@ -20,7 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.s2by.files.ui.theme.GlassModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -116,10 +116,10 @@ fun MusicPlayerSheet(path: String, showHidden: Boolean, onDismiss: () -> Unit) {
         onDispose { c?.removeListener(listener) }
     }
 
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberSheetState(),
-        modifier = Modifier.glassSheet().testTag("music-player"),
+        modifier = Modifier.testTag("music-player"),
     ) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),

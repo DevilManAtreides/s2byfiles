@@ -45,7 +45,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.s2by.files.ui.theme.GlassModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -289,7 +289,7 @@ private fun RunSheetFrame(
         session.refresh()
         onPauseOrDispose { }
     }
-    ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = onDismiss, sheetState = rememberSheetState()) {
+    GlassModalBottomSheet( onDismissRequest = onDismiss, sheetState = rememberSheetState()) {
         Column(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp)
                 .verticalScroll(rememberScrollState()),

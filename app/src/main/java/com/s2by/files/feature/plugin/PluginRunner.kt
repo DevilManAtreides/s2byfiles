@@ -23,7 +23,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.s2by.files.ui.theme.GlassModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,7 +71,7 @@ fun PluginRunner(vm: PluginRunViewModel, onSave: (PluginStep.Ready, replace: Boo
 
     when (val s = step) {
         PluginStep.Idle -> Unit
-        is PluginStep.Choose -> ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = vm::dismiss) {
+        is PluginStep.Choose -> GlassModalBottomSheet( onDismissRequest = vm::dismiss) {
             Column(Modifier.padding(bottom = 24.dp).testTag("plugin-choose")) {
                 Text(stringResource(R.string.plugin_for, s.name), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
                 HorizontalDivider()

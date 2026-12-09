@@ -39,7 +39,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.s2by.files.ui.theme.GlassModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -342,7 +342,7 @@ private fun SignatureSheet(
     val debugNote = stringResource(R.string.apps_note_debug)
     val multipleNote = stringResource(R.string.apps_note_multiple)
     val rotatedNote = stringResource(R.string.apps_note_rotated)
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.glassSheet().testTag("signature-sheet")) {
+    GlassModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag("signature-sheet")) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             Text(stringResource(R.string.apk_signature), style = MaterialTheme.typography.titleLarge)
             Text(app.label + separator() + app.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -391,7 +391,7 @@ private fun AppSheet(
     val context = LocalContext.current
     val clipboard = rememberTextClipboard()
     val bitmap by produceState<ImageBitmap?>(null, app.packageName) { value = icon(app.packageName)?.asImageBitmap() }
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.glassSheet().testTag("app-sheet")) {
+    GlassModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag("app-sheet")) {
         Column(Modifier.padding(bottom = 24.dp)) {
             Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 bitmap?.let { Image(it, contentDescription = null, modifier = Modifier.size(48.dp)) }

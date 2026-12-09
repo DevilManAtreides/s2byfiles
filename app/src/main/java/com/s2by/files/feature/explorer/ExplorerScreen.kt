@@ -43,11 +43,7 @@ import com.s2by.files.ui.theme.FolderBackdrop
 import com.s2by.files.ui.theme.LocalAppearance
 import com.s2by.files.ui.theme.barAlpha
 import com.s2by.files.ui.theme.glassBlur
-import com.s2by.files.ui.theme.glassSource
 import com.s2by.files.ui.theme.glassMenu
-import com.s2by.files.ui.theme.liveBlur
-import androidx.compose.foundation.layout.PaddingValues
-import com.s2by.files.ui.theme.LocalContentInset
 import com.s2by.files.ui.theme.rememberFolderConfig
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -395,14 +391,10 @@ fun ExplorerScreen(
             )
         },
     ) { padding ->
-        // With glass on, the lists run under the bars (and get the bar height as content padding) so there is something to blur.
-        val under = LocalAppearance.current.liveBlur()
-        CompositionLocalProvider(LocalContentInset provides if (under) padding else PaddingValues()) {
         Row(
             Modifier
                 .fillMaxSize()
-                .glassSource()
-                .padding(if (under) PaddingValues() else padding)
+                .padding(padding)
                 .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -434,7 +426,6 @@ fun ExplorerScreen(
                 )
                 }
             }
-        }
         }
     }
 

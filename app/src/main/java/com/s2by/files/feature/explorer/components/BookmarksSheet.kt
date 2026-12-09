@@ -28,7 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.s2by.files.ui.theme.GlassModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,7 +75,7 @@ fun BookmarksSheet(bookmarks: List<Bookmark>, actions: BookmarkActions, onDismis
     val groups = Bookmarks.groups(bookmarks).filter { g -> g == Bookmarks.DEFAULT_GROUP || bookmarks.any { it.group == g } }
     val showHeaders = groups.size > 1
 
-    ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = onDismiss) {
+    GlassModalBottomSheet( onDismissRequest = onDismiss) {
         Row(
             Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,

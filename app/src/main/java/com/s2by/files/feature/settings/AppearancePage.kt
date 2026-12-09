@@ -262,7 +262,7 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
         }
         SettingsGroup(
             "Blur",
-            footer = "Blur shows through transparent surfaces, so raising a slider also turns Transparency on. Dialogs, sheets and menus blur a copy of the screen taken when they open. Top bars, the bottom bar and the drawer blur the file list scrolling under them (Android 12+, file browser screen).",
+            footer = "Blur shows through transparent surfaces, so raising a slider also turns Transparency on. Dialogs, sheets and menus blur a copy of the screen taken when they open. Top bars, the bottom bar and the drawer blur the background image behind them; they have nothing else to blur because the file list does not scroll under them.",
         ) {
             val blurLabel: (Float) -> String = { if (it <= 0f) "Off" else "${(it * 100).roundToInt()}%" }
             fun setBlur(v: Float, apply: (AppearancePrefs) -> AppearancePrefs) {

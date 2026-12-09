@@ -53,7 +53,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.s2by.files.ui.theme.GlassModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -606,7 +606,7 @@ private fun ClassPage(s: DexUiState, vm: DexViewModel, snackbar: SnackbarHostSta
 private fun MembersSheet(members: List<ClassMember>, onDismiss: () -> Unit, onPick: (ClassMember) -> Unit) {
     var filter by remember { mutableStateOf("") }
     val shown = remember(members, filter) { if (filter.isBlank()) members else members.filter { it.label.contains(filter.trim(), ignoreCase = true) } }
-    ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = onDismiss, sheetState = rememberSheetState()) {
+    GlassModalBottomSheet( onDismissRequest = onDismiss, sheetState = rememberSheetState()) {
         Column(Modifier.fillMaxWidth().testTag("dex-members")) {
             Text(
                 pluralStringResource(R.plurals.dex_member_count, members.size, members.size),

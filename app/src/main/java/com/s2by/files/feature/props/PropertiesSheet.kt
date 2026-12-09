@@ -26,7 +26,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.s2by.files.ui.theme.GlassModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -79,7 +79,7 @@ fun PropertiesSheet(
 
     LaunchedEffect(ui.changes) { if (ui.changes > 0) onChanged() }
 
-    ModalBottomSheet( modifier = Modifier.glassSheet(),onDismissRequest = onDismiss) {
+    GlassModalBottomSheet( onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())

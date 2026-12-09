@@ -9,7 +9,15 @@ import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
 import android.view.View
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.Dp
+import com.s2by.files.ui.rememberSheetState
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ColorScheme
@@ -19,10 +27,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +38,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -41,13 +45,10 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.layer.*
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -76,9 +77,8 @@ import kotlin.math.roundToInt
  * How each kind is blurred:
  *  - Dialogs, sheets and menus ([glassPane]): a copy of the app window is taken with PixelCopy when the pane opens, blurred on the
  *    CPU, and drawn behind the pane. That works for panes in their own window (menus, sheets) and on every Android version.
- *  - Top bars, the bottom bar and the drawer ([glassBlur], Android 12+): the file list is captured into a layer ([glassSource])
- *    and a RenderEffect blur of that layer is drawn behind the bar. Needs the list to run under the bars, which the explorer does
- *    when one of these is on. Older Android falls back to a blurred patch of the custom background.
+ *  - Top bars, the bottom bar and the drawer ([glassBlur]): they blur the custom background image behind them. The file list does
+ *    not scroll under them, so there is nothing else to blur.
  */
 
 /** What a blur slider controls. */
@@ -97,31 +97,13 @@ fun AppearancePrefs.blurOf(kind: GlassKind): Float = when (kind) {
 /** Lowest container opacity, reached at 100% transparency. */
 private const val MIN_GLASS_ALPHA = 0.55f
 
-/** Where the window background was last painted, and the capture of the list made by [glassSource]. */
+/** Where the window background was last painted. Glass parts paint the matching patch of it. */
 class GlassBackdrop {
     var origin by mutableStateOf(Offset.Zero)
     var size by mutableStateOf(IntSize.Zero)
-
-    /** Capture of the content made by [glassSource]; null when it is not active. */
-    var layer: GraphicsLayer? = null
-
-    /** Window position of the node that made [layer]. */
-    var sourceOrigin: Offset = Offset.Zero
-
-    var captureLogged: Boolean = false
-    var drawLogged: Boolean = false
 }
 
 val LocalGlassBackdrop = staticCompositionLocalOf { GlassBackdrop() }
-
-/**
- * Space that the top and bottom bars cover. With bar blur on, lists draw under the bars and use this as content padding,
- * so there is something to blur behind them.
- */
-val LocalContentInset = compositionLocalOf { PaddingValues() }
-
-/** True when any bar or the drawer has blur on, so the list should be captured and run under the bars. */
-fun AppearancePrefs.liveBlur(): Boolean = blurBars > 0f || blurBottomBar > 0f || blurDrawer > 0f
 
 /** Opacity of translucent containers: 1 with transparency off, down to [MIN_GLASS_ALPHA] at full strength. */
 fun AppearancePrefs.glassAlpha(): Float = 1f - (1f - MIN_GLASS_ALPHA) * componentBlur.coerceIn(0f, 1f)
@@ -164,41 +146,11 @@ private fun LayoutCoordinates.screenPosition(view: View): Offset {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Bars and drawer: live blur of the captured list
+// Bars and drawer: blurred patch of the custom background
 // ---------------------------------------------------------------------------------------------------------------------
 
 /**
- * Captures its content into a layer that [glassBlur] bars blur. Put it on the content area that scrolls under the bars,
- * NOT around the bars. Does nothing when no bar or drawer blur is on, or below Android 12.
- */
-@Composable
-fun Modifier.glassSource(): Modifier {
-    val a = LocalAppearance.current
-    if (!a.liveBlur() || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return this
-    val backdrop = LocalGlassBackdrop.current
-    val layer = rememberGraphicsLayer()
-    SideEffect { backdrop.layer = layer }
-    DisposableEffect(backdrop) { onDispose { backdrop.layer = null } }
-    return this
-        .onGloballyPositioned { backdrop.sourceOrigin = it.positionInWindow() }
-        .drawWithContent {
-            val w = size.width.roundToInt()
-            val h = size.height.roundToInt()
-            if (w > 0 && h > 0) {
-                layer.record(this, layoutDirection, IntSize(w, h)) { this@drawWithContent.drawContent() }
-                drawLayer(layer)
-                if (!backdrop.captureLogged) {
-                    backdrop.captureLogged = true
-                    PerfLog.i("glass", "capture active ${w}x${h}")
-                }
-            } else {
-                drawContent()
-            }
-        }
-}
-
-/**
- * Blurs whatever is behind this bar or drawer, clipped to [shape], using the blur slider of [kind].
+ * Paints a blurred patch of the custom background behind this bar or drawer, clipped to [shape], using the blur slider of [kind].
  * Put it first in the modifier chain of a component that has a translucent container color so the glass shows through.
  * Does nothing when that slider is off.
  */
@@ -207,47 +159,10 @@ fun Modifier.glassBlur(shape: Shape = RectangleShape, kind: GlassKind = GlassKin
     val a = LocalAppearance.current
     val strength = a.blurOf(kind)
     if (strength <= 0f) return this
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return realGlass(shape, strength)
     return backgroundPatchGlass(shape, a, strength)
 }
 
-@Composable
-private fun Modifier.realGlass(shape: Shape, strength: Float): Modifier {
-    val backdrop = LocalGlassBackdrop.current
-    val density = LocalDensity.current
-    val radius = with(density) { (2f + 30f * strength.coerceIn(0f, 1f)).dp.toPx() }
-    val effect = remember(radius) { BlurEffect(radius, radius, TileMode.Clamp) }
-    val layer = rememberGraphicsLayer()
-    var position by remember { mutableStateOf(Offset.Zero) }
-    return this
-        .onGloballyPositioned { position = it.positionInWindow() }
-        .drawWithContent {
-            val source = backdrop.layer
-            val w = size.width.roundToInt()
-            val h = size.height.roundToInt()
-            if (source != null && !source.isReleased && w > 0 && h > 0) {
-                // Extra margin so the blur has real pixels to sample at the edges.
-                val pad = (radius * 2f).roundToInt()
-                if (layer.renderEffect !== effect) layer.renderEffect = effect
-                layer.record(this, layoutDirection, IntSize(w + 2 * pad, h + 2 * pad)) {
-                    translate(pad - (position.x - backdrop.sourceOrigin.x), pad - (position.y - backdrop.sourceOrigin.y)) {
-                        drawLayer(source)
-                    }
-                }
-                val path = shape.createOutline(size, layoutDirection, this).toPath()
-                clipPath(path) {
-                    translate(-pad.toFloat(), -pad.toFloat()) { drawLayer(layer) }
-                }
-                if (!backdrop.drawLogged) {
-                    backdrop.drawLogged = true
-                    PerfLog.i("glass", "bar blur drawn ${w}x${h} radius=${radius.roundToInt()}px")
-                }
-            }
-            drawContent()
-        }
-}
-
-/** Android 11 and older: paints a patch of the (pre-blurred) custom background behind the component. */
+/** Paints a patch of the (pre-blurred) custom background behind the component. */
 @Composable
 private fun Modifier.backgroundPatchGlass(shape: Shape, a: AppearancePrefs, strength: Float): Modifier {
     val base = LocalBaseBackground.current
@@ -387,7 +302,7 @@ private fun blurLine(src: IntArray, dst: IntArray, start: Int, stride: Int, n: I
  * The window copy is taken when the pane opens; it is not live. Does nothing when that slider is off.
  */
 @Composable
-fun Modifier.glassPane(shape: Shape, kind: GlassKind = GlassKind.DIALOGS): Modifier {
+fun Modifier.glassPane(shape: Shape, kind: GlassKind = GlassKind.DIALOGS, grow: Dp = 0.dp): Modifier {
     val a = LocalAppearance.current
     val strength = a.blurOf(kind)
     if (strength <= 0f) return this
@@ -401,13 +316,13 @@ fun Modifier.glassPane(shape: Shape, kind: GlassKind = GlassKind.DIALOGS): Modif
     var screenPos by remember { mutableStateOf(Offset.Zero) }
     // The system dims what is behind dialogs and sheets, but the pane sits in front of that dim, so repeat it over the copy.
     val dim = if (kind == GlassKind.MENUS) 0f else 0.32f
+    val growPx = with(density) { grow.toPx() }
     return this
         .onGloballyPositioned { screenPos = it.screenPosition(view) }
         .drawWithContent {
             val s = snapshot
             if (s != null) {
-                val path = shape.createOutline(size, layoutDirection, this).toPath()
-                clipPath(path) {
+                val draw: DrawScope.() -> Unit = {
                     drawImage(
                         s.image,
                         dstOffset = IntOffset(
@@ -418,6 +333,13 @@ fun Modifier.glassPane(shape: Shape, kind: GlassKind = GlassKind.DIALOGS): Modif
                         filterQuality = FilterQuality.Low,
                     )
                     if (dim > 0f) drawRect(Color.Black.copy(alpha = dim))
+                }
+                if (growPx > 0f) {
+                    // Sheets and menus sit inside a clipped surface that is a little bigger than this node, so cover that margin too.
+                    clipRect(left = 0f, top = -growPx, right = size.width, bottom = size.height + growPx) { draw() }
+                } else {
+                    val path = shape.createOutline(size, layoutDirection, this).toPath()
+                    clipPath(path) { draw() }
                 }
             }
             drawContent()
@@ -434,9 +356,35 @@ fun Modifier.glassDialog(): Modifier = glassPane(AlertDialogDefaults.shape, Glas
 @Composable
 fun Modifier.glassSheet(): Modifier = glassPane(BottomSheetDefaults.ExpandedShape, GlassKind.SHEETS)
 
+/**
+ * A modal bottom sheet whose surface blurs the app behind it. Use instead of ModalBottomSheet.
+ * The blur is drawn inside the sheet, because the sheet slides after its modifier is applied and a modifier on the sheet itself
+ * would end up in the wrong place. With the sheet blur off this is the plain Material sheet.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GlassModalBottomSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    sheetState: SheetState = rememberSheetState(),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val a = LocalAppearance.current
+    if (a.blurOf(GlassKind.SHEETS) <= 0f) {
+        ModalBottomSheet(onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState, content = content)
+        return
+    }
+    ModalBottomSheet(onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState, dragHandle = null) {
+        Column(Modifier.fillMaxWidth().glassPane(BottomSheetDefaults.ExpandedShape, GlassKind.SHEETS, grow = 96.dp)) {
+            Box(Modifier.align(Alignment.CenterHorizontally)) { BottomSheetDefaults.DragHandle() }
+            content()
+        }
+    }
+}
+
 /** [glassPane] for a dropdown menu. */
 @Composable
-fun Modifier.glassMenu(): Modifier = glassPane(MenuDefaults.shape, GlassKind.MENUS)
+fun Modifier.glassMenu(): Modifier = glassPane(MenuDefaults.shape, GlassKind.MENUS, grow = 12.dp)
 
 /** Top bar colors that follow the transparency setting. Unchanged Material defaults when transparency is off. */
 @OptIn(ExperimentalMaterial3Api::class)

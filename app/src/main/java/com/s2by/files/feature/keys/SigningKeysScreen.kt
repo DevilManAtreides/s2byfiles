@@ -38,7 +38,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.s2by.files.ui.theme.GlassModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -160,7 +160,7 @@ fun SigningKeysScreen(
     }
 
     sheet?.let { k ->
-        ModalBottomSheet(onDismissRequest = { sheet = null }, modifier = Modifier.glassSheet().testTag("key-sheet")) {
+        GlassModalBottomSheet(onDismissRequest = { sheet = null }, modifier = Modifier.testTag("key-sheet")) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(k.name, style = MaterialTheme.typography.titleLarge)
                 CertificateDetails(k.certificate)
