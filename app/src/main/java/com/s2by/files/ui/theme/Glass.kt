@@ -368,6 +368,23 @@ private fun blurLine(src: IntArray, dst: IntArray, start: Int, stride: Int, n: I
     }
 }
 
+/**
+ * A counter that goes up once per frame for about a second after a pane opens. Reading it while drawing makes the pane redraw
+ * every frame during that time, so it picks up the final size and position of a menu or dialog that is still being laid out
+ * (a popup is measured and moved after its first draw) instead of keeping the first, too small, measurement.
+ */
+@Composable
+private fun rememberSettlingTicks(): State<Int> {
+    val ticks = remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        repeat(60) {
+            withFrameNanos { }
+            ticks.value = ticks.value + 1
+        }
+    }
+    return ticks
+}
+
 /** The view of the window a menu or sheet was opened from, so the copy of the screen can include a dialog under it. */
 val LocalGlassHost = staticCompositionLocalOf<View?> { null }
 
@@ -410,12 +427,14 @@ fun Modifier.glassPane(
     val snapshot by rememberWindowSnapshot(view, radiusPx)
     var screenPos by remember { mutableStateOf(Offset.Zero) }
     var paneCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val redraw = rememberSettlingTicks()
     // The system dims what is behind dialogs and sheets, but the pane sits in front of that dim, so repeat it over the copy.
     val dim = if (kind == GlassKind.MENUS) 0f else 0.32f
     val growPx = with(density) { grow.toPx() }
     return this
         .onGloballyPositioned { paneCoords = it; screenPos = it.screenPosition(view) }
         .drawWithContent {
+            if (redraw.value < 0) return@drawWithContent
             val s = snapshot
             // Ask for the position again while drawing, so the copy lines up with the app behind even if the pane moved after layout.
             val c = paneCoords?.takeIf { it.isAttached }
@@ -564,10 +583,12 @@ private fun Modifier.glassSheetPane(shape: Shape, sheetState: SheetState): Modif
     val radiusPx = with(density) { (4f + 36f * strength).dp.toPx() }
     val snapshot by rememberWindowSnapshot(view, radiusPx)
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val redraw = rememberSettlingTicks()
     val tint = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.45f)
     return this
         .onGloballyPositioned { coords = it }
         .drawWithContent {
+            if (redraw.value < 0) return@drawWithContent
             val s = snapshot
             val c = coords?.takeIf { it.isAttached }
             val top = runCatching { sheetState.requireOffset() }.getOrNull()?.takeIf { it.isFinite() }
