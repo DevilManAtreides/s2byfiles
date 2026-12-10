@@ -1,6 +1,6 @@
 package com.s2by.files.feature.explorer.components
 
-import com.s2by.files.ui.theme.glassMenu
+import com.s2by.files.ui.theme.GlassDropdownMenu
 import com.s2by.files.core.i18n.separator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -109,7 +109,7 @@ fun BatchRenameDialog(
                         if (history.isNotEmpty()) {
                             Box {
                                 IconButton(onClick = { historyMenu = true }) { Icon(Icons.Rounded.History, contentDescription = stringResource(R.string.explorer_history)) }
-                                DropdownMenu(expanded = historyMenu, onDismissRequest = { historyMenu = false }, modifier = Modifier.glassMenu()) {
+                                GlassDropdownMenu(expanded = historyMenu, onDismissRequest = { historyMenu = false }) {
                                     history.forEach { h ->
                                         DropdownMenuItem(
                                             text = {

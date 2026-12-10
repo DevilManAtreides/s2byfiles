@@ -12,6 +12,7 @@ import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
@@ -33,12 +34,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Outline
@@ -159,14 +162,14 @@ fun Modifier.glassBlur(shape: Shape = RectangleShape, kind: GlassKind = GlassKin
     val a = LocalAppearance.current
     val strength = a.blurOf(kind)
     if (strength <= 0f) return this
-    return backgroundPatchGlass(shape, a, strength)
+    return backgroundPatchGlass(shape, a, strength, anchored = kind == GlassKind.DRAWER)
 }
 
 /** Paints a patch of the (pre-blurred) custom background behind the component. */
 @Composable
-private fun Modifier.backgroundPatchGlass(shape: Shape, a: AppearancePrefs, strength: Float): Modifier {
+private fun Modifier.backgroundPatchGlass(shape: Shape, a: AppearancePrefs, strength: Float, anchored: Boolean = false): Modifier {
     val base = LocalBaseBackground.current
-    val backdrop = LocalGlassBackdrop.current
+    val view = LocalView.current
     val isImage = a.bgMode == BackgroundMode.IMAGE
     val blurKey = if (isImage) (max(a.bgBlur, strength).coerceIn(0f, 1f) * 100f).roundToInt() else 0
     val image = rememberBackgroundImage(if (isImage) a.bgImage else "", blurKey)
@@ -175,16 +178,34 @@ private fun Modifier.backgroundPatchGlass(shape: Shape, a: AppearancePrefs, stre
     val mode = a.bgMode
     val dim = a.bgDim
     var position by remember { mutableStateOf(Offset.Zero) }
+    var coords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    var tick by remember { mutableStateOf(0) }
+    // Bars slide in with a layer translation that never reports a new position, so after every layout follow the real
+    // window position for a few frames until it stops moving.
+    LaunchedEffect(tick) {
+        var stable = 0
+        while (stable < 20) {
+            withFrameNanos { }
+            val c = coords
+            if (c == null || !c.isAttached) break
+            val p = c.positionInWindow()
+            if (p != position) { position = p; stable = 0 } else stable++
+        }
+    }
     return this
-        .onGloballyPositioned { position = it.positionInWindow() }
+        // An anchored component (the drawer) slides in with a layer translation that does not report a new position,
+        // so it is drawn as if it already sat at the window origin, which is where it rests when open.
+        .onGloballyPositioned { if (!anchored) { coords = it; position = it.positionInWindow(); tick++ } }
         .drawBehind {
             val path = shape.createOutline(size, layoutDirection, this).toPath()
             clipPath(path) {
-                val area = Size(backdrop.size.width.toFloat(), backdrop.size.height.toFloat())
+                // The background is painted once over the whole app window, so the patch is cut from the window, not from a shared
+                // record that other screens also write to (that record went stale after visiting another screen).
+                val area = Size(view.width.toFloat(), view.height.toFloat())
                 if (mode == BackgroundMode.NONE || area.width <= 0f || area.height <= 0f) {
                     drawRect(base)
                 } else {
-                    translate(backdrop.origin.x - position.x, backdrop.origin.y - position.y) {
+                    translate(-position.x, -position.y) {
                         drawRect(base, size = area)
                         paintBackground(area, mode, c1, c2, dim, base, image, blurKey)
                     }
@@ -302,7 +323,7 @@ private fun blurLine(src: IntArray, dst: IntArray, start: Int, stride: Int, n: I
  * The window copy is taken when the pane opens; it is not live. Does nothing when that slider is off.
  */
 @Composable
-fun Modifier.glassPane(shape: Shape, kind: GlassKind = GlassKind.DIALOGS, grow: Dp = 0.dp): Modifier {
+fun Modifier.glassPane(shape: Shape, kind: GlassKind = GlassKind.DIALOGS, grow: Dp = 0.dp, tint: Color = Color.Unspecified): Modifier {
     val a = LocalAppearance.current
     val strength = a.blurOf(kind)
     if (strength <= 0f) return this
@@ -321,8 +342,8 @@ fun Modifier.glassPane(shape: Shape, kind: GlassKind = GlassKind.DIALOGS, grow: 
         .onGloballyPositioned { screenPos = it.screenPosition(view) }
         .drawWithContent {
             val s = snapshot
-            if (s != null) {
-                val draw: DrawScope.() -> Unit = {
+            val draw: DrawScope.() -> Unit = {
+                if (s != null) {
                     drawImage(
                         s.image,
                         dstOffset = IntOffset(
@@ -334,8 +355,11 @@ fun Modifier.glassPane(shape: Shape, kind: GlassKind = GlassKind.DIALOGS, grow: 
                     )
                     if (dim > 0f) drawRect(Color.Black.copy(alpha = dim))
                 }
+                if (tint.isSpecified) drawRect(tint)
+            }
+            if (s != null || tint.isSpecified) {
                 if (growPx > 0f) {
-                    // Sheets and menus sit inside a clipped surface that is a little bigger than this node, so cover that margin too.
+                    // Sheets sit inside a clipped surface that is a little bigger than this node, so cover that margin too.
                     clipRect(left = 0f, top = -growPx, right = size.width, bottom = size.height + growPx) { draw() }
                 } else {
                     val path = shape.createOutline(size, layoutDirection, this).toPath()
@@ -382,9 +406,26 @@ fun GlassModalBottomSheet(
     }
 }
 
-/** [glassPane] for a dropdown menu. */
+/** [glassPane] for a dropdown menu: covers the whole menu, rounded like it, with its own tint. */
 @Composable
-fun Modifier.glassMenu(): Modifier = glassPane(MenuDefaults.shape, GlassKind.MENUS, grow = 12.dp)
+fun Modifier.glassMenu(tint: Color = Color.Unspecified): Modifier = glassPane(MenuDefaults.shape, GlassKind.MENUS, tint = tint)
+
+/**
+ * A DropdownMenu whose surface blurs the app behind it. With the menu blur on, Material's own surface is made transparent and the
+ * blur pane (copy of the app, blurred, plus a tint) takes its place, so nothing opaque is left in front of the blur.
+ */
+@Composable
+fun GlassDropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val glass = LocalAppearance.current.blurOf(GlassKind.MENUS) > 0f
+    val tint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f)
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = Modifier.glassMenu(tint),
+        containerColor = if (glass) Color.Transparent else MenuDefaults.containerColor,
+        content = content,
+    )
+}
 
 /** Top bar colors that follow the transparency setting. Unchanged Material defaults when transparency is off. */
 @OptIn(ExperimentalMaterial3Api::class)

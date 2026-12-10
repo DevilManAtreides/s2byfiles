@@ -1,6 +1,6 @@
 package com.s2by.files.feature.archive
 
-import com.s2by.files.ui.theme.glassMenu
+import com.s2by.files.ui.theme.GlassDropdownMenu
 import com.s2by.files.ui.isolated
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -233,7 +233,7 @@ fun ArchiveScreen(
                         }
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.archive_options)) }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.glassMenu()) {
+                            GlassDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 if (s.canUpdate) {
                                     DropdownMenuItem(text = { Text(stringResource(R.string.archive_add_files)) }, onClick = { menu = false; pick.launch(arrayOf("*/*")) })
                                 }
