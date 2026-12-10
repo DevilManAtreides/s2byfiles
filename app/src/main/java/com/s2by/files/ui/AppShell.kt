@@ -75,8 +75,7 @@ import com.s2by.files.core.data.SettingsRepository
 import com.s2by.files.core.data.StrataSettings
 import com.s2by.files.core.model.FileItem
 import com.s2by.files.ui.theme.appBackground
-import com.s2by.files.ui.theme.GlassKind
-import com.s2by.files.ui.theme.glassBlur
+import com.s2by.files.ui.theme.glassDrawer
 import com.s2by.files.core.open.OpenResolver
 import com.s2by.files.core.open.OpenTarget
 import com.s2by.files.core.open.Opener
@@ -333,7 +332,7 @@ fun AppShell(
         gesturesEnabled = route == Route.Files,
         drawerContent = {
             ModalDrawerSheet(
-                modifier = Modifier.glassBlur(RoundedCornerShape(topEnd = 40.dp, bottomEnd = 40.dp), GlassKind.DRAWER),
+                modifier = Modifier.glassDrawer(RoundedCornerShape(topEnd = 40.dp, bottomEnd = 40.dp), drawerState),
                 drawerShape = RoundedCornerShape(topEnd = 40.dp, bottomEnd = 40.dp),
                 drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {

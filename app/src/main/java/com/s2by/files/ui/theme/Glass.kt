@@ -23,6 +23,7 @@ import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DrawerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.TopAppBarColors
@@ -33,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -64,6 +66,7 @@ import com.s2by.files.core.model.AppearancePrefs
 import com.s2by.files.core.model.BackgroundMode
 import com.s2by.files.core.util.PerfLog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
@@ -364,6 +367,56 @@ fun Modifier.glassPane(shape: Shape, kind: GlassKind = GlassKind.DIALOGS, grow: 
                 } else {
                     val path = shape.createOutline(size, layoutDirection, this).toPath()
                     clipPath(path) { draw() }
+                }
+            }
+            drawContent()
+        }
+}
+
+/**
+ * Frosted glass for the navigation drawer: a blurred copy of the app (taken as the drawer starts to open, while it is still
+ * almost off screen) that stays fixed in the window while the drawer slides over it, like real glass would.
+ * The copy is dropped when the drawer is closed again, so the next opening blurs what is on screen then.
+ */
+@Composable
+fun Modifier.glassDrawer(shape: Shape, drawerState: DrawerState): Modifier {
+    val a = LocalAppearance.current
+    val strength = a.blurOf(GlassKind.DRAWER)
+    if (strength <= 0f) return this
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val radiusPx = with(density) { (4f + 36f * strength).dp.toPx() }
+    var snapshot by remember { mutableStateOf<WindowSnapshot?>(null) }
+    var width by remember { mutableStateOf(0f) }
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    fun offsetOrNull(): Float? = runCatching { drawerState.currentOffset }.getOrNull()?.takeIf { it.isFinite() }
+    LaunchedEffect(drawerState, radiusPx) {
+        snapshotFlow { val o = offsetOrNull(); o != null && width > 0f && o > -width + 2f }
+            .distinctUntilChanged()
+            .collect { moving ->
+                snapshot = if (moving) runCatching { captureBlurred(view, radiusPx) }.getOrNull() else null
+            }
+    }
+    return this
+        .onGloballyPositioned { coords = it; width = it.size.width.toFloat() }
+        .drawWithContent {
+            offsetOrNull() // read so the glass is redrawn every frame while the drawer moves
+            val s = snapshot
+            val c = coords
+            if (s != null && c != null && c.isAttached) {
+                val here = c.screenPosition(view)
+                val path = shape.createOutline(size, layoutDirection, this).toPath()
+                clipPath(path) {
+                    drawImage(
+                        s.image,
+                        dstOffset = IntOffset(
+                            (s.windowOnScreen.x - here.x).roundToInt(),
+                            (s.windowOnScreen.y - here.y).roundToInt(),
+                        ),
+                        dstSize = s.windowSize,
+                        filterQuality = FilterQuality.Low,
+                    )
+                    drawRect(Color.Black.copy(alpha = 0.32f))
                 }
             }
             drawContent()
