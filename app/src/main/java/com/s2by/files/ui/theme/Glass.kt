@@ -11,6 +11,18 @@ import android.os.Looper
 import android.view.PixelCopy
 import android.view.View
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.runtime.State
 import androidx.compose.runtime.CompositionLocalProvider
 import android.view.Window
@@ -632,16 +644,44 @@ fun Modifier.glassMenu(tint: Color = Color.Unspecified): Modifier =
 @Composable
 fun GlassDropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val glass = LocalAppearance.current.blurOf(GlassKind.MENUS) > 0f
-    val tint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f)
+    if (!glass) {
+        DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest, content = content)
+        return
+    }
+    if (!expanded) return
     val host = LocalView.current
+    val density = LocalDensity.current
+    val margin = with(density) { 8.dp.roundToPx() }
+    // Same placement rules as Material's menu: under the button, lined up with its start edge, flipped above it or pulled back
+    // inside the window when it would not fit.
+    val position = remember(margin) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+                var x = anchorBounds.left
+                if (x + popupContentSize.width > windowSize.width - margin) x = anchorBounds.right - popupContentSize.width
+                x = x.coerceIn(margin, max(margin, windowSize.width - popupContentSize.width - margin))
+                var y = anchorBounds.bottom
+                if (y + popupContentSize.height > windowSize.height - margin) y = anchorBounds.top - popupContentSize.height
+                y = y.coerceIn(margin, max(margin, windowSize.height - popupContentSize.height - margin))
+                return IntOffset(x, y)
+            }
+        }
+    }
+    val tint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f)
     CompositionLocalProvider(LocalGlassHost provides host) {
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = onDismissRequest,
-            modifier = Modifier.glassMenu(tint),
-            containerColor = if (glass) Color.Transparent else MenuDefaults.containerColor,
-            content = content,
-        )
+        Popup(popupPositionProvider = position, onDismissRequest = onDismissRequest, properties = PopupProperties(focusable = true)) {
+            // The blur sits on this surface, so it always covers exactly the menu.
+            Surface(
+                modifier = Modifier.sizeIn(minWidth = 112.dp, maxWidth = 280.dp).glassPane(MenuDefaults.shape, GlassKind.MENUS, tint = tint),
+                shape = MenuDefaults.shape,
+                color = Color.Transparent,
+            ) {
+                Column(
+                    Modifier.width(IntrinsicSize.Max).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                    content = content,
+                )
+            }
+        }
     }
 }
 
