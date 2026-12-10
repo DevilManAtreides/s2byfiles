@@ -105,7 +105,6 @@ import com.s2by.files.feature.explorer.components.ItemActions
 import com.s2by.files.feature.explorer.components.MergeDialog
 import com.s2by.files.feature.explorer.components.PaneColumn
 import com.s2by.files.feature.explorer.components.PasswordDialog
-import com.s2by.files.feature.explorer.components.SortSheet
 import com.s2by.files.feature.explorer.components.SplitDialog
 import com.s2by.files.feature.explorer.components.TaskOverlay
 import com.s2by.files.feature.explorer.components.TransferDialog
@@ -127,7 +126,6 @@ private sealed interface Dialog {
     data class NewFolder(val pane: Pane) : Dialog
     data class NewFile(val pane: Pane) : Dialog
     data object Delete : Dialog
-    data object Sort : Dialog
     data object Bookmarks : Dialog
     data class CreateArchive(val pane: Pane, val items: List<FileItem>) : Dialog
     data class BatchRename(val pane: Pane, val items: List<FileItem>) : Dialog
@@ -287,7 +285,7 @@ fun ExplorerScreen(
                         }) {
                             Icon(Icons.AutoMirrored.Rounded.ManageSearch, contentDescription = stringResource(R.string.explorer_advanced_search))
                         }
-                        IconButton(onClick = { dialog = Dialog.Sort }) { Icon(Icons.Rounded.SortByAlpha, contentDescription = stringResource(R.string.common_sort)) }
+                        IconButton(onClick = { showFolderSettings = true }) { Icon(Icons.Rounded.SortByAlpha, contentDescription = stringResource(R.string.common_sort)) }
                         Box {
                             IconButton(onClick = { overflow = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.explorer_options)) }
                             GlassDropdownMenu(expanded = overflow, onDismissRequest = { overflow = false }) {
@@ -381,7 +379,7 @@ fun ExplorerScreen(
                             onOpenSearch(ui.activePane.path)
                         }
                     },
-                    onSort = { dialog = Dialog.Sort },
+                    onSort = { showFolderSettings = true },
                     onJump = { dialog = Dialog.JumpTo(ui.active) },
                     onToggleHidden = { vm.setShowHidden(!ui.settings.showHidden) },
                     onCustomize = onCustomize,
@@ -430,7 +428,12 @@ fun ExplorerScreen(
     }
 
     if (showFolderSettings) {
-        FolderSettingsDialog(path = ui.activePane.path, onDismiss = { showFolderSettings = false })
+        FolderSettingsDialog(
+            path = ui.activePane.path,
+            onDismiss = { showFolderSettings = false },
+            globalSort = ui.settings.sortOrder,
+            onGlobalSortChange = vm::setSort,
+        )
     }
 
     when (val d = dialog) {
@@ -528,28 +531,6 @@ fun ExplorerScreen(
             onConfirm = { toBin -> vm.deleteSelection(ui.active, toBin); dialog = Dialog.None },
             onDismiss = { dialog = Dialog.None },
         )
-        Dialog.Sort -> {
-            val folder = ui.activePane.path
-            var own by remember(folder) { mutableStateOf(ui.settings.folderSorts.containsKey(FolderSorts.key(folder))) }
-            var order by remember(folder) { mutableStateOf(ui.settings.sortFor(folder)) }
-            SortSheet(
-                current = order,
-                showHidden = ui.settings.showHidden,
-                onChange = { o ->
-                    order = o
-                    if (own) vm.setFolderSort(folder, o) else vm.setSort(o)
-                },
-                onToggleHidden = vm::setShowHidden,
-                onDismiss = { dialog = Dialog.None },
-                thisFolderOnly = own,
-                folderName = ui.displayPath(folder).substringAfterLast('/').ifBlank { ui.displayPath(folder) },
-                onThisFolderOnly = { on ->
-                    own = on
-                    vm.setFolderSort(folder, if (on) order else null)
-                    if (!on) order = ui.settings.sortOrder
-                },
-            )
-        }
         is Dialog.ItemSheet -> ItemActionSheet(
             item = d.item,
             smaliFolder = produceState(false, d.item.path) { value = d.item.isDirectory && vm.hasSmali(d.pane, d.item) }.value,

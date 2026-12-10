@@ -10,6 +10,11 @@ import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
 import android.view.View
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.runtime.State
+import androidx.compose.runtime.CompositionLocalProvider
+import android.view.Window
+import android.view.ViewParent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -31,6 +36,7 @@ import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +62,7 @@ import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.layout.positionInWindow
@@ -232,7 +239,30 @@ private const val SHRINK = 8
  * Copies the pixels of the app window (what is on screen right now), shrinks and blurs them.
  * Returns null when the copy fails (secure window, window not shown yet), in which case the pane simply stays translucent.
  */
-private suspend fun captureBlurred(view: View, radiusPx: Float): WindowSnapshot? {
+private suspend fun copyWindow(window: Window, w: Int, h: Int): Bitmap? {
+    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val ok = suspendCancellableCoroutine<Boolean> { cont ->
+        try {
+            PixelCopy.request(window, Rect(0, 0, w, h), bmp, { result -> if (cont.isActive) cont.resume(result == PixelCopy.SUCCESS) }, Handler(Looper.getMainLooper()))
+        } catch (e: Exception) {
+            if (cont.isActive) cont.resume(false)
+        }
+    }
+    if (!ok) bmp.recycle()
+    return if (ok) bmp else null
+}
+
+/** The window of the dialog or sheet that [host] sits in, or null when it sits in the activity's own window. */
+private fun hostWindow(host: View, activityWindow: Window): Window? {
+    var p: ViewParent? = host.parent
+    while (p != null) {
+        if (p is DialogWindowProvider) return p.window.takeIf { it !== activityWindow }
+        p = p.parent
+    }
+    return null
+}
+
+private suspend fun captureBlurred(view: View, host: View, radiusPx: Float): WindowSnapshot? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
     val activity = view.context.findActivity() ?: return null
     val window = activity.window
@@ -240,21 +270,37 @@ private suspend fun captureBlurred(view: View, radiusPx: Float): WindowSnapshot?
     val w = decor.width
     val h = decor.height
     if (w <= 0 || h <= 0) return null
-    val full = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val copied = suspendCancellableCoroutine<Boolean> { cont ->
-        try {
-            PixelCopy.request(window, Rect(0, 0, w, h), full, { result -> if (cont.isActive) cont.resume(result == PixelCopy.SUCCESS) }, Handler(Looper.getMainLooper()))
-        } catch (e: Exception) {
-            if (cont.isActive) cont.resume(false)
-        }
-    }
-    if (!copied) {
-        full.recycle()
+    val full = copyWindow(window, w, h)
+    if (full == null) {
         PerfLog.i("glass", "window snapshot failed")
         return null
     }
     val at = IntArray(2)
     decor.getLocationOnScreen(at)
+    // A menu or sheet opened from a dialog sits above that dialog, which is a window of its own that the copy of the activity
+    // does not contain. Add it on top, with the dim the system puts between the two.
+    val dialog = hostWindow(host, window)
+    if (dialog != null) {
+        val dd = dialog.decorView
+        val dw = dd.width
+        val dh = dd.height
+        if (dw > 0 && dh > 0) {
+            val db = runCatching { copyWindow(dialog, dw, dh) }.getOrNull()
+            if (db != null) {
+                // A full-screen dialog window whose copy has no transparency at all lost its alpha: using it would paint it black.
+                val coversAll = dw >= w && dh >= h
+                val lostAlpha = coversAll && (db.getPixel(0, 0) ushr 24) == 255 && (db.getPixel(dw - 1, dh - 1) ushr 24) == 255
+                if (!lostAlpha) {
+                    val where = IntArray(2)
+                    dd.getLocationOnScreen(where)
+                    val canvas = android.graphics.Canvas(full)
+                    canvas.drawColor(android.graphics.Color.argb(82, 0, 0, 0))
+                    canvas.drawBitmap(db, (where[0] - at[0]).toFloat(), (where[1] - at[1]).toFloat(), null)
+                }
+                db.recycle()
+            }
+        }
+    }
     val small = withContext(Dispatchers.Default) {
         // Halve three times with filtering, so the shrink averages pixels instead of skipping them.
         var cur = full
@@ -322,22 +368,46 @@ private fun blurLine(src: IntArray, dst: IntArray, start: Int, stride: Int, n: I
     }
 }
 
+/** The view of the window a menu or sheet was opened from, so the copy of the screen can include a dialog under it. */
+val LocalGlassHost = staticCompositionLocalOf<View?> { null }
+
+/** A blurred copy of what is behind the current pane. A copy that fails (the window was not ready yet) is retried a few times. */
+@Composable
+private fun rememberWindowSnapshot(view: View, radiusPx: Float): State<WindowSnapshot?> {
+    val host = LocalGlassHost.current ?: view
+    val state = remember { mutableStateOf<WindowSnapshot?>(null) }
+    LaunchedEffect(view, host, radiusPx) {
+        var tries = 0
+        while (state.value == null && tries < 6) {
+            state.value = runCatching { captureBlurred(view, host, radiusPx) }.getOrNull()
+            if (state.value == null) {
+                delay(60)
+                tries++
+            }
+        }
+    }
+    return state
+}
+
 /**
  * Blurs the app behind a dialog, sheet or menu with the slider of [kind]. Put it on the pane's surface.
  * The window copy is taken when the pane opens; it is not live. Does nothing when that slider is off.
  */
 @Composable
-fun Modifier.glassPane(shape: Shape, kind: GlassKind = GlassKind.DIALOGS, grow: Dp = 0.dp, tint: Color = Color.Unspecified): Modifier {
+fun Modifier.glassPane(
+    shape: Shape,
+    kind: GlassKind = GlassKind.DIALOGS,
+    grow: Dp = 0.dp,
+    tint: Color = Color.Unspecified,
+    fillWindow: Boolean = false,
+): Modifier {
     val a = LocalAppearance.current
     val strength = a.blurOf(kind)
     if (strength <= 0f) return this
     val view = LocalView.current
     val density = LocalDensity.current
     val radiusPx = with(density) { (4f + 36f * strength).dp.toPx() }
-    var snapshot by remember { mutableStateOf<WindowSnapshot?>(null) }
-    LaunchedEffect(view, radiusPx) {
-        snapshot = runCatching { captureBlurred(view, radiusPx) }.getOrNull()
-    }
+    val snapshot by rememberWindowSnapshot(view, radiusPx)
     var screenPos by remember { mutableStateOf(Offset.Zero) }
     var paneCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     // The system dims what is behind dialogs and sheets, but the pane sits in front of that dim, so repeat it over the copy.
@@ -348,24 +418,36 @@ fun Modifier.glassPane(shape: Shape, kind: GlassKind = GlassKind.DIALOGS, grow: 
         .drawWithContent {
             val s = snapshot
             // Ask for the position again while drawing, so the copy lines up with the app behind even if the pane moved after layout.
-            val here = paneCoords?.takeIf { it.isAttached }?.screenPosition(view) ?: screenPos
+            val c = paneCoords?.takeIf { it.isAttached }
+            val here = c?.screenPosition(view) ?: screenPos
+            // fillWindow: the node this modifier sits on can be smaller than the surface around it (menus pad their list), so
+            // paint the whole window the node lives in instead, which is exactly that surface.
+            val root = if (fillWindow && c != null) c.findRootCoordinates() else null
+            val shift = if (root != null) root.localPositionOf(c!!, Offset.Zero) else Offset.Zero
+            val area = if (root != null) Size(root.size.width.toFloat(), root.size.height.toFloat()) else size
+            val origin = here - shift
             val draw: DrawScope.() -> Unit = {
                 if (s != null) {
                     drawImage(
                         s.image,
                         dstOffset = IntOffset(
-                            (s.windowOnScreen.x - here.x).roundToInt(),
-                            (s.windowOnScreen.y - here.y).roundToInt(),
+                            (s.windowOnScreen.x - origin.x).roundToInt(),
+                            (s.windowOnScreen.y - origin.y).roundToInt(),
                         ),
                         dstSize = s.windowSize,
                         filterQuality = FilterQuality.Low,
                     )
-                    if (dim > 0f) drawRect(Color.Black.copy(alpha = dim))
+                    if (dim > 0f) drawRect(Color.Black.copy(alpha = dim), size = area)
                 }
-                if (tint.isSpecified) drawRect(tint)
+                if (tint.isSpecified) drawRect(tint, size = area)
             }
             if (s != null || tint.isSpecified) {
-                if (growPx > 0f) {
+                if (root != null) {
+                    translate(-shift.x, -shift.y) {
+                        val path = shape.createOutline(area, layoutDirection, this).toPath()
+                        clipPath(path) { draw() }
+                    }
+                } else if (growPx > 0f) {
                     // Sheets sit inside a clipped surface that is a little bigger than this node, so cover that margin too.
                     clipRect(left = 0f, top = -growPx, right = size.width, bottom = size.height + growPx) { draw() }
                 } else {
@@ -398,7 +480,7 @@ fun Modifier.glassDrawer(shape: Shape, drawerState: DrawerState): Modifier {
         snapshotFlow { val o = offsetOrNull(); o != null && width > 0f && o > -width + 2f }
             .distinctUntilChanged()
             .collect { moving ->
-                snapshot = if (moving) runCatching { captureBlurred(view, radiusPx) }.getOrNull() else null
+                snapshot = if (moving) runCatching { captureBlurred(view, view, radiusPx) }.getOrNull() else null
             }
     }
     return this
@@ -455,17 +537,72 @@ fun GlassModalBottomSheet(
         ModalBottomSheet(onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState, content = content)
         return
     }
-    ModalBottomSheet(onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState, dragHandle = null) {
-        Column(Modifier.fillMaxWidth().glassPane(BottomSheetDefaults.ExpandedShape, GlassKind.SHEETS, grow = 96.dp)) {
-            Box(Modifier.align(Alignment.CenterHorizontally)) { BottomSheetDefaults.DragHandle() }
-            content()
+    val host = LocalView.current
+    CompositionLocalProvider(LocalGlassHost provides host) {
+        ModalBottomSheet(onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState, dragHandle = null) {
+            Column(Modifier.fillMaxWidth().glassSheetPane(BottomSheetDefaults.ExpandedShape, sheetState)) {
+                Box(Modifier.align(Alignment.CenterHorizontally)) { BottomSheetDefaults.DragHandle() }
+                content()
+            }
         }
     }
 }
 
+/**
+ * Blur for the whole visible part of a bottom sheet. The sheet slides, so its top edge is read from [sheetState] on every
+ * frame (the same way the drawer follows its own offset), and the copy is painted from that edge down to the bottom of the
+ * window, whatever the height of the content is.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Modifier.glassSheetPane(shape: Shape, sheetState: SheetState): Modifier {
+    val a = LocalAppearance.current
+    val strength = a.blurOf(GlassKind.SHEETS)
+    if (strength <= 0f) return this
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val radiusPx = with(density) { (4f + 36f * strength).dp.toPx() }
+    val snapshot by rememberWindowSnapshot(view, radiusPx)
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val tint = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.45f)
+    return this
+        .onGloballyPositioned { coords = it }
+        .drawWithContent {
+            val s = snapshot
+            val c = coords?.takeIf { it.isAttached }
+            val top = runCatching { sheetState.requireOffset() }.getOrNull()?.takeIf { it.isFinite() }
+            if (s != null && c != null && top != null) {
+                val root = c.findRootCoordinates()
+                val shift = root.localPositionOf(c, Offset.Zero)
+                val rootSize = Size(root.size.width.toFloat(), root.size.height.toFloat())
+                val rootOnScreen = c.screenPosition(view) - shift
+                val visibleTop = top.coerceIn(0f, rootSize.height)
+                translate(-shift.x, -shift.y) {
+                    val outline = shape.createOutline(Size(rootSize.width, rootSize.height - visibleTop), layoutDirection, this)
+                    val path = outline.toPath().apply { translate(Offset(0f, visibleTop)) }
+                    clipPath(path) {
+                        drawImage(
+                            s.image,
+                            dstOffset = IntOffset(
+                                (s.windowOnScreen.x - rootOnScreen.x).roundToInt(),
+                                (s.windowOnScreen.y - rootOnScreen.y).roundToInt(),
+                            ),
+                            dstSize = s.windowSize,
+                            filterQuality = FilterQuality.Low,
+                        )
+                        drawRect(Color.Black.copy(alpha = 0.32f), size = rootSize)
+                        drawRect(tint, size = rootSize)
+                    }
+                }
+            }
+            drawContent()
+        }
+}
+
 /** [glassPane] for a dropdown menu: covers the whole menu, rounded like it, with its own tint. */
 @Composable
-fun Modifier.glassMenu(tint: Color = Color.Unspecified): Modifier = glassPane(MenuDefaults.shape, GlassKind.MENUS, tint = tint)
+fun Modifier.glassMenu(tint: Color = Color.Unspecified): Modifier =
+    glassPane(MenuDefaults.shape, GlassKind.MENUS, tint = tint, fillWindow = true)
 
 /**
  * A DropdownMenu whose surface blurs the app behind it. With the menu blur on, Material's own surface is made transparent and the
@@ -475,13 +612,16 @@ fun Modifier.glassMenu(tint: Color = Color.Unspecified): Modifier = glassPane(Me
 fun GlassDropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val glass = LocalAppearance.current.blurOf(GlassKind.MENUS) > 0f
     val tint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f)
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismissRequest,
-        modifier = Modifier.glassMenu(tint),
-        containerColor = if (glass) Color.Transparent else MenuDefaults.containerColor,
-        content = content,
-    )
+    val host = LocalView.current
+    CompositionLocalProvider(LocalGlassHost provides host) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            modifier = Modifier.glassMenu(tint),
+            containerColor = if (glass) Color.Transparent else MenuDefaults.containerColor,
+            content = content,
+        )
+    }
 }
 
 /** Top bar colors that follow the transparency setting. Unchanged Material defaults when transparency is off. */

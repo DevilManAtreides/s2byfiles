@@ -54,7 +54,12 @@ import com.s2by.files.ui.theme.glassDialog
 
 /** Per-folder settings: sorting, background and icon. Saved inside the folder itself. */
 @Composable
-fun FolderSettingsDialog(path: String, onDismiss: () -> Unit) {
+fun FolderSettingsDialog(
+    path: String,
+    onDismiss: () -> Unit,
+    globalSort: SortOrder = SortOrder(),
+    onGlobalSortChange: (SortOrder) -> Unit = {},
+) {
     val loaded by produceState<FolderConfig?>(null, path) {
         value = withContext(Dispatchers.IO) { FolderConfigStore.load(path) ?: FolderConfig() }
     }
@@ -68,19 +73,26 @@ fun FolderSettingsDialog(path: String, onDismiss: () -> Unit) {
             text = { Text("Loading...") },
         )
     } else {
-        FolderSettingsContent(path, initial, onDismiss)
+        FolderSettingsContent(path, initial, onDismiss, globalSort, onGlobalSortChange)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FolderSettingsContent(path: String, initial: FolderConfig, onDismiss: () -> Unit) {
+private fun FolderSettingsContent(
+    path: String,
+    initial: FolderConfig,
+    onDismiss: () -> Unit,
+    globalSort: SortOrder,
+    onGlobalSortChange: (SortOrder) -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val dir = remember(path) { File(path) }
     val hidden = remember(path) { FolderConfigStore.hiddenDir(path) }
     val writable = path.startsWith("/") && dir.isDirectory && dir.canWrite()
     var cfg by remember { mutableStateOf(initial) }
+    var global by remember { mutableStateOf(globalSort) }
     var colorTarget by remember { mutableStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -124,20 +136,35 @@ private fun FolderSettingsContent(path: String, initial: FolderConfig, onDismiss
                     Text("Saved inside this folder in a hidden \"${FolderConfigStore.DIR_NAME}\" folder, so they travel with it.", style = MaterialTheme.typography.bodySmall)
 
                     SectionLabel("Sorting")
-                    SwitchRow("Own sorting for this folder", cfg.sort != null) { on -> cfg = cfg.copy(sort = if (on) SortOrder() else null) }
-                    cfg.sort?.let { s ->
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SortBy.entries.forEach { by ->
-                                FilterChip(
-                                    selected = s.by == by,
-                                    onClick = { cfg = cfg.copy(sort = s.copy(by = by)) },
-                                    label = { Text(by.name.lowercase().replaceFirstChar { it.uppercase() }) },
-                                )
-                            }
-                        }
-                        SwitchRow("Descending", s.descending) { v -> cfg = cfg.copy(sort = s.copy(descending = v)) }
-                        SwitchRow("Folders first", s.dirsFirst) { v -> cfg = cfg.copy(sort = s.copy(dirsFirst = v)) }
+                    SwitchRow("Own sorting for this folder", cfg.sort != null) { on -> cfg = cfg.copy(sort = if (on) global else null) }
+                    if (cfg.sort == null) {
+                        Text(
+                            "These options apply to every folder. Turn the switch on to give this folder its own order.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
+                    val s = cfg.sort ?: global
+                    // With the switch off the options edit the order shared by every folder; with it on they edit this folder's own.
+                    fun change(n: SortOrder) {
+                        if (cfg.sort != null) {
+                            cfg = cfg.copy(sort = n)
+                        } else {
+                            global = n
+                            onGlobalSortChange(n)
+                        }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SortBy.entries.forEach { by ->
+                            FilterChip(
+                                selected = s.by == by,
+                                onClick = { change(s.copy(by = by)) },
+                                label = { Text(by.name.lowercase().replaceFirstChar { it.uppercase() }) },
+                            )
+                        }
+                    }
+                    SwitchRow("Descending", s.descending) { v -> change(s.copy(descending = v)) }
+                    SwitchRow("Folders first", s.dirsFirst) { v -> change(s.copy(dirsFirst = v)) }
 
                     SectionLabel("Background")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

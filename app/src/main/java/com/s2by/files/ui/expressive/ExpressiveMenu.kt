@@ -18,6 +18,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalView
+import com.s2by.files.ui.theme.LocalGlassHost
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -37,6 +40,8 @@ class MenuEntry(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveMenu(expanded: Boolean, onDismiss: () -> Unit, groups: List<List<MenuEntry>>, modifier: Modifier = Modifier) {
+    val host = LocalView.current
+    CompositionLocalProvider(LocalGlassHost provides host) {
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss, modifier = modifier) {
         val shown = groups.filter { it.isNotEmpty() }
         // With the menu blur on, the groups turn translucent so the blurred copy of the app shows through them.
@@ -79,5 +84,6 @@ fun ExpressiveMenu(expanded: Boolean, onDismiss: () -> Unit, groups: List<List<M
                 }
             }
         }
+    }
     }
 }
