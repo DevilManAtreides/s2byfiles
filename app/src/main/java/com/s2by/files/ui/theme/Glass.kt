@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
+import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -242,7 +243,7 @@ private suspend fun captureBlurred(view: View, radiusPx: Float): WindowSnapshot?
     val full = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val copied = suspendCancellableCoroutine<Boolean> { cont ->
         try {
-            PixelCopy.request(window, full, { result -> if (cont.isActive) cont.resume(result == PixelCopy.SUCCESS) }, Handler(Looper.getMainLooper()))
+            PixelCopy.request(window, Rect(0, 0, w, h), full, { result -> if (cont.isActive) cont.resume(result == PixelCopy.SUCCESS) }, Handler(Looper.getMainLooper()))
         } catch (e: Exception) {
             if (cont.isActive) cont.resume(false)
         }
@@ -338,20 +339,23 @@ fun Modifier.glassPane(shape: Shape, kind: GlassKind = GlassKind.DIALOGS, grow: 
         snapshot = runCatching { captureBlurred(view, radiusPx) }.getOrNull()
     }
     var screenPos by remember { mutableStateOf(Offset.Zero) }
+    var paneCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     // The system dims what is behind dialogs and sheets, but the pane sits in front of that dim, so repeat it over the copy.
     val dim = if (kind == GlassKind.MENUS) 0f else 0.32f
     val growPx = with(density) { grow.toPx() }
     return this
-        .onGloballyPositioned { screenPos = it.screenPosition(view) }
+        .onGloballyPositioned { paneCoords = it; screenPos = it.screenPosition(view) }
         .drawWithContent {
             val s = snapshot
+            // Ask for the position again while drawing, so the copy lines up with the app behind even if the pane moved after layout.
+            val here = paneCoords?.takeIf { it.isAttached }?.screenPosition(view) ?: screenPos
             val draw: DrawScope.() -> Unit = {
                 if (s != null) {
                     drawImage(
                         s.image,
                         dstOffset = IntOffset(
-                            (s.windowOnScreen.x - screenPos.x).roundToInt(),
-                            (s.windowOnScreen.y - screenPos.y).roundToInt(),
+                            (s.windowOnScreen.x - here.x).roundToInt(),
+                            (s.windowOnScreen.y - here.y).roundToInt(),
                         ),
                         dstSize = s.windowSize,
                         filterQuality = FilterQuality.Low,
