@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -146,11 +147,10 @@ private fun Context.findActivity(): Activity? {
 }
 
 /** Position on the screen rather than in the window, so it can be compared between the main window and a popup or dialog window. */
-private fun LayoutCoordinates.screenPosition(view: View): Offset {
-    val at = IntArray(2)
-    view.getLocationOnScreen(at)
-    return positionInWindow() + Offset(at[0].toFloat(), at[1].toFloat())
-}
+private fun LayoutCoordinates.screenPosition(@Suppress("UNUSED_PARAMETER") view: View): Offset =
+    // Ask the node's own window where it is. The view given by the caller can belong to another window: a dialog's modifier is
+    // built in the activity, so that view reports the activity's position, not the dialog's.
+    positionOnScreen()
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Bars and drawer: blurred patch of the custom background
