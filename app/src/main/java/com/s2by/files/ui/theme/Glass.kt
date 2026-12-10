@@ -303,7 +303,7 @@ private suspend fun captureBlurred(view: View, host: View, radiusPx: Float): Win
     }
     val small = withContext(Dispatchers.Default) {
         // Halve three times with filtering, so the shrink averages pixels instead of skipping them.
-        var cur = full
+        var cur: Bitmap = full
         var cw = w
         var ch = h
         while (cw > w / SHRINK && cw > 8) {
