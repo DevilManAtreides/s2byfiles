@@ -154,7 +154,7 @@ fun ColorsPage(settings: StrataSettings, act: SettingsActions, onBack: () -> Uni
             title = role.title,
             onPick = { picked ->
                 editing = null
-                act.appearance { it.withColorOverride(role.key, dark, picked or (0xFF shl 24)).copy(customColors = true) }
+                act.appearance { it.withColorOverride(role.key, dark, picked).copy(customColors = true) }
             },
             onDismiss = { editing = null },
         )
