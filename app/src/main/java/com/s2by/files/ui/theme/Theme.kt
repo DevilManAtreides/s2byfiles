@@ -52,7 +52,7 @@ fun StrataTheme(
         ThemeMode.DARK -> true
     }
     val context = LocalContext.current
-    val colorScheme = remember(appearance.wallpaperColors, appearance.seed, appearance.style, appearance.contrast, appearance.pureBlack, dark) {
+    val colorScheme = remember(appearance.wallpaperColors, appearance.seed, appearance.style, appearance.contrast, appearance.pureBlack, appearance.customColors, appearance.colorOverrides, dark) {
         StrataColors.scheme(context, appearance, dark)
     }
 
@@ -135,7 +135,8 @@ object StrataColors {
             wallpaper != null -> generate(wallpaperSeed(context) ?: wallpaper.primary.toArgb(), a.style, a.contrast, dark)
             else -> generate(a.seed, a.style, a.contrast, dark)
         }
-        return if (dark && a.pureBlack) base.pureBlack() else base
+        val result = if (dark && a.pureBlack) base.pureBlack() else base
+        return result.withOverrides(a, dark)
     }
 
     fun generate(seed: Int, style: ThemeStyle, contrast: ContrastLevel, dark: Boolean): ColorScheme =

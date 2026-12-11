@@ -1,5 +1,6 @@
 package com.s2by.files.feature.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -108,6 +109,17 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () -> Unit) {
+    var showColors by remember { mutableStateOf(false) }
+    BackHandler(enabled = showColors) { showColors = false }
+    if (showColors) {
+        ColorsPage(settings, act) { showColors = false }
+    } else {
+        AppearanceMain(settings, act, onBack) { showColors = true }
+    }
+}
+
+@Composable
+private fun AppearanceMain(settings: StrataSettings, act: SettingsActions, onBack: () -> Unit, onOpenColors: () -> Unit) {
     val a = settings.appearance
     var bgPicker by remember { mutableStateOf(0) }
     var folderPicker by remember { mutableStateOf(false) }
@@ -244,6 +256,29 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
             )
             custom(title = tr(R.string.settings_corners), summary = tr(R.string.settings_corners_summary), icon = Icons.Rounded.RoundedCorner) {
                 ConnectedChoice(CornerStyle.entries, a.corners, { tr(it.short) }, { c -> act.appearance { it.copy(corners = c) } })
+            }
+        }
+        SettingsGroup(
+            "Colours",
+            footer = "The generator builds every colour from the theme colour. Custom lets you change each colour yourself.",
+        ) {
+            choice(
+                "Colour source",
+                listOf(false, true),
+                a.customColors,
+                { if (it) "Custom" else "Material generator" },
+                { v ->
+                    act.appearance { it.copy(customColors = v) }
+                    if (v) onOpenColors()
+                },
+                icon = Icons.Rounded.Palette,
+            )
+            if (a.customColors) {
+                link(
+                    title = "Edit colours",
+                    summary = "Change any colour in the app",
+                    icon = Icons.Rounded.Palette,
+                ) { onOpenColors() }
             }
         }
         SettingsGroup("Bars") {

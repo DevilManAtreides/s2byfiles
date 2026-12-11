@@ -212,9 +212,11 @@ class SettingsRepository(private val context: Context) {
         val BLUR_MENUS = floatPreferencesKey("blur_menus")
         val TYPE_COLORS = stringPreferencesKey("type_colors")
         val TYPE_ICONS = stringPreferencesKey("type_icons")
+        val CUSTOM_COLORS = booleanPreferencesKey("custom_colors")
+        val COLOR_OVERRIDES = stringPreferencesKey("color_overrides")
 
         val BOOLEANS = listOf(
-            SORT_DESC, DIRS_FIRST, SHOW_HIDDEN, DYNAMIC, PURE_BLACK, COLORFUL_ICONS, HAPTICS, SOUNDS, SOUNDS_IN_SILENT, THUMBNAILS, APK_ICONS, SHOW_DATE,
+            SORT_DESC, DIRS_FIRST, SHOW_HIDDEN, DYNAMIC, PURE_BLACK, CUSTOM_COLORS, COLORFUL_ICONS, HAPTICS, SOUNDS, SOUNDS_IN_SILENT, THUMBNAILS, APK_ICONS, SHOW_DATE,
             SHOW_SIZE, USE_24H, WRAP_NAMES, SHOW_EXTENSIONS, DOUBLE_BACK, ICON_SELECTS, KEEP_SCREEN_TASKS, KEEP_MTIME, SECURE_SCREEN,
             DUAL_PANE, TRASH_DEFAULT, ROOT_ACCESS, SHIZUKU_ACCESS, VERIFY_BEFORE_INSTALL, INSTALL_WITH_ROOT, EDITOR_WRAP,
             EDITOR_LINE_NUMBERS, EDITOR_WHITESPACE, EDITOR_SYMBOL_BAR, EDITOR_AUTO_INDENT, EDITOR_AUTO_PAIRS, EDITOR_HIGHLIGHT_LINE,
@@ -224,7 +226,7 @@ class SettingsRepository(private val context: Context) {
         val INTS = listOf(SEED, BG_COLOR, BG_COLOR2, FOLDER_COLOR, LIST_ICON_DP, LIST_ROW_PAD_DP, TRASH_CLEAN_DAYS, EDITOR_TAB_WIDTH)
         val FLOATS = listOf(TEXT_SCALE, BG_DIM, BG_BLUR, BAR_OPACITY, COMPONENT_BLUR, BLUR_BARS, BLUR_BOTTOM_BAR, BLUR_DRAWER, BLUR_DIALOGS, BLUR_SHEETS, BLUR_MENUS, EDITOR_TEXT_SIZE)
         val STRINGS = listOf(
-            SORT_BY, FOLDER_SORTS, THEME_MODE, BG_MODE, FOLDER_STYLE, TYPE_COLORS, THEME_STYLE, CONTRAST, CORNERS, ICON_SHAPE, MOTION, VIEW_MODE, DATE_STYLE, SIZE_UNITS,
+            SORT_BY, FOLDER_SORTS, THEME_MODE, BG_MODE, FOLDER_STYLE, TYPE_COLORS, COLOR_OVERRIDES, THEME_STYLE, CONTRAST, CORNERS, ICON_SHAPE, MOTION, VIEW_MODE, DATE_STYLE, SIZE_UNITS,
             START_FOLDER, START_PATH, CONFLICT, UI_DENSITY, OPEN_DEFAULTS, EDITOR_THEME, APK_EXTRACT_DIR, APK_NAME_PATTERN,
             RENAME_HISTORY, RECENT_COLORS, PLUGIN_PINS, LAST_LEFT, LAST_RIGHT, RUN_COMMANDS, READER_THEME, READER_SPOTS, READER_MARKS,
             ACTION_LAYOUT, LOCK_DELAY, VAULT_LOCK_DELAY,
@@ -455,6 +457,8 @@ class SettingsRepository(private val context: Context) {
             blurMenus = (p[Keys.BLUR_MENUS] ?: 0f).coerceIn(0f, 1f),
             typeColors = p[Keys.TYPE_COLORS] ?: "",
             typeIcons = p[Keys.TYPE_ICONS] ?: "",
+            customColors = p[Keys.CUSTOM_COLORS] ?: false,
+            colorOverrides = p[Keys.COLOR_OVERRIDES] ?: "",
         )
 
         private fun writeAppearance(p: MutablePreferences, a: AppearancePrefs) {
@@ -495,6 +499,8 @@ class SettingsRepository(private val context: Context) {
             p[Keys.BLUR_MENUS] = a.blurMenus
             p[Keys.TYPE_COLORS] = a.typeColors
             p[Keys.TYPE_ICONS] = a.typeIcons
+            p[Keys.CUSTOM_COLORS] = a.customColors
+            p[Keys.COLOR_OVERRIDES] = a.colorOverrides
         }
 
         internal fun readList(p: Preferences) = ListPrefs(

@@ -128,6 +128,8 @@ data class AppearancePrefs(
     val blurMenus: Float = 0f,
     val typeColors: String = "",
     val typeIcons: String = "",
+    val customColors: Boolean = false,
+    val colorOverrides: String = "",
 ) {
     companion object {
         const val MIN_TEXT_SCALE = 0.85f
@@ -144,6 +146,18 @@ private fun parseTypeMap(s: String): Map<String, String> =
     }.toMap()
 
 private fun encodeTypeMap(m: Map<String, String>): String = m.entries.joinToString(";") { "${it.key}=${it.value}" }
+
+fun AppearancePrefs.colorOverrideMap(): Map<String, String> = parseTypeMap(colorOverrides)
+
+fun AppearancePrefs.colorOverride(key: String, dark: Boolean): Int? =
+    parseTypeMap(colorOverrides)["$key.${if (dark) "D" else "L"}"]?.toIntOrNull()
+
+fun AppearancePrefs.withColorOverride(key: String, dark: Boolean, argb: Int?): AppearancePrefs {
+    val map = parseTypeMap(colorOverrides).toMutableMap()
+    val k = "$key.${if (dark) "D" else "L"}"
+    if (argb == null) map.remove(k) else map[k] = argb.toString()
+    return copy(colorOverrides = encodeTypeMap(map))
+}
 
 /** Custom color for a file type (FileKind name), or null to use the theme's color. */
 fun AppearancePrefs.typeColor(kind: String): Int? = parseTypeMap(typeColors)[kind]?.toIntOrNull()
