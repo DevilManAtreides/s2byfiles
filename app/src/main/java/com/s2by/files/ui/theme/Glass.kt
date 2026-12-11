@@ -11,6 +11,9 @@ import android.os.Looper
 import android.view.PixelCopy
 import android.view.View
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.window.PopupProperties
@@ -276,7 +279,7 @@ private fun hostWindow(host: View, activityWindow: Window): Window? {
     return null
 }
 
-private suspend fun captureBlurred(view: View, host: View, radiusPx: Float): WindowSnapshot? {
+private suspend fun captureBlurred(view: View, host: View?, radiusPx: Float): WindowSnapshot? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
     val activity = view.context.findActivity() ?: return null
     val window = activity.window
@@ -293,7 +296,7 @@ private suspend fun captureBlurred(view: View, host: View, radiusPx: Float): Win
     decor.getLocationOnScreen(at)
     // A menu or sheet opened from a dialog sits above that dialog, which is a window of its own that the copy of the activity
     // does not contain. Add it on top, with the dim the system puts between the two.
-    val dialog = hostWindow(host, window)
+    val dialog = host?.let { hostWindow(it, window) }
     if (dialog != null) {
         val dd = dialog.decorView
         val dw = dd.width
@@ -405,7 +408,9 @@ val LocalGlassHost = staticCompositionLocalOf<View?> { null }
 /** A blurred copy of what is behind the current pane. A copy that fails (the window was not ready yet) is retried a few times. */
 @Composable
 private fun rememberWindowSnapshot(view: View, radiusPx: Float): State<WindowSnapshot?> {
-    val host = LocalGlassHost.current ?: view
+    // Only a menu or sheet that was opened from a dialog names that dialog (LocalGlassHost). A dialog's own pane must not, or it
+    // would paint its own, still empty, window into the copy of what is behind it.
+    val host = LocalGlassHost.current
     val state = remember { mutableStateOf<WindowSnapshot?>(null) }
     LaunchedEffect(view, host, radiusPx) {
         var tries = 0
@@ -442,13 +447,25 @@ fun Modifier.glassPane(
     var screenPos by remember { mutableStateOf(Offset.Zero) }
     var paneCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val redraw = rememberSettlingTicks()
-    // The copy takes a moment to be ready. Fade it in, and until then hold a nearly opaque tint, so the pane does not pop from
-    // see-through to blurred.
-    val reveal by animateFloatAsState(if (snapshot != null) 1f else 0f, tween(180), label = "glassReveal")
+    // The copy takes a moment to be ready, so the pane stays hidden until it is, then pops in. Waiting is capped, so a copy that
+    // never arrives (it failed) does not leave the pane invisible.
+    var giveUp by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(350)
+        giveUp = true
+    }
+    val pop by animateFloatAsState(if (snapshot != null || giveUp) 1f else 0f, tween(180, easing = FastOutSlowInEasing), label = "glassPop")
     // The system dims what is behind dialogs and sheets, but the pane sits in front of that dim, so repeat it over the copy.
     val dim = if (kind == GlassKind.MENUS) 0f else 0.32f
     val growPx = with(density) { grow.toPx() }
     return this
+        .graphicsLayer {
+            alpha = pop
+            val scale = 0.92f + 0.08f * pop
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0.5f, 0.2f)
+        }
         .onGloballyPositioned { paneCoords = it; screenPos = it.screenPosition(view) }
         .drawWithContent {
             if (redraw.value < 0) return@drawWithContent
@@ -471,15 +488,11 @@ fun Modifier.glassPane(
                             (s.windowOnScreen.y - origin.y).roundToInt(),
                         ),
                         dstSize = s.windowSize,
-                        alpha = reveal,
                         filterQuality = FilterQuality.Low,
                     )
-                    if (dim > 0f) drawRect(Color.Black.copy(alpha = dim * reveal), size = area)
+                    if (dim > 0f) drawRect(Color.Black.copy(alpha = dim), size = area)
                 }
-                if (tint.isSpecified) {
-                    drawRect(tint, size = area)
-                    if (reveal < 1f) drawRect(tint.copy(alpha = 0.92f), size = area, alpha = 1f - reveal)
-                }
+                if (tint.isSpecified) drawRect(tint, size = area)
             }
             if (s != null || tint.isSpecified) {
                 if (root != null) {
@@ -520,7 +533,7 @@ fun Modifier.glassDrawer(shape: Shape, drawerState: DrawerState): Modifier {
         snapshotFlow { val o = offsetOrNull(); o != null && width > 0f && o > -width + 2f }
             .distinctUntilChanged()
             .collect { moving ->
-                snapshot = if (moving) runCatching { captureBlurred(view, view, radiusPx) }.getOrNull() else null
+                snapshot = if (moving) runCatching { captureBlurred(view, null, radiusPx) }.getOrNull() else null
             }
     }
     return this
