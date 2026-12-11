@@ -11,6 +11,8 @@ import android.os.Looper
 import android.view.PixelCopy
 import android.view.View
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.Popup
@@ -440,6 +442,9 @@ fun Modifier.glassPane(
     var screenPos by remember { mutableStateOf(Offset.Zero) }
     var paneCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val redraw = rememberSettlingTicks()
+    // The copy takes a moment to be ready. Fade it in, and until then hold a nearly opaque tint, so the pane does not pop from
+    // see-through to blurred.
+    val reveal by animateFloatAsState(if (snapshot != null) 1f else 0f, tween(180), label = "glassReveal")
     // The system dims what is behind dialogs and sheets, but the pane sits in front of that dim, so repeat it over the copy.
     val dim = if (kind == GlassKind.MENUS) 0f else 0.32f
     val growPx = with(density) { grow.toPx() }
@@ -466,11 +471,15 @@ fun Modifier.glassPane(
                             (s.windowOnScreen.y - origin.y).roundToInt(),
                         ),
                         dstSize = s.windowSize,
+                        alpha = reveal,
                         filterQuality = FilterQuality.Low,
                     )
-                    if (dim > 0f) drawRect(Color.Black.copy(alpha = dim), size = area)
+                    if (dim > 0f) drawRect(Color.Black.copy(alpha = dim * reveal), size = area)
                 }
-                if (tint.isSpecified) drawRect(tint, size = area)
+                if (tint.isSpecified) {
+                    drawRect(tint, size = area)
+                    if (reveal < 1f) drawRect(tint.copy(alpha = 0.92f), size = area, alpha = 1f - reveal)
+                }
             }
             if (s != null || tint.isSpecified) {
                 if (root != null) {

@@ -1,6 +1,12 @@
 package com.s2by.files.feature.explorer.components
 
 import com.s2by.files.ui.theme.GlassDropdownMenu
+import com.s2by.files.ui.theme.glassPane
+import com.s2by.files.ui.theme.blurOf
+import com.s2by.files.ui.theme.LocalAppearance
+import com.s2by.files.ui.theme.GlassKind
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.RectangleShape
 import com.s2by.files.core.i18n.separator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -100,9 +106,17 @@ fun BatchRenameDialog(
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         DialogSystemBarIcons()
+        val glassOn = LocalAppearance.current.blurOf(GlassKind.DIALOGS) > 0f
         Scaffold(
+            modifier = Modifier.glassPane(RectangleShape, GlassKind.DIALOGS, tint = MaterialTheme.colorScheme.background.copy(alpha = 0.55f)),
+            containerColor = if (glassOn) Color.Transparent else MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
+                    colors = if (glassOn) {
+                        TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent)
+                    } else {
+                        TopAppBarDefaults.topAppBarColors()
+                    },
                     navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.common_close)) } },
                     title = { Text(stringResource(R.string.explorer_batch_rename)) },
                     actions = {
