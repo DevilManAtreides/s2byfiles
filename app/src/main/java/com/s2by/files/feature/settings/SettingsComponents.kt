@@ -64,6 +64,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.s2by.files.R
 import com.s2by.files.ui.theme.glassDialog
 
@@ -157,9 +159,10 @@ fun SettingsGroup(title: String? = null, footer: String? = null, content: Settin
         if (title != null) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleSmall,
+                // Larger than the setting names below it (bodyLarge, 16sp), so a title reads as a title.
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 10.dp).semantics { heading() },
+                modifier = Modifier.padding(start = 16.dp, top = 28.dp, bottom = 12.dp).semantics { heading() },
             )
         } else {
             Box(Modifier.padding(top = 16.dp))
@@ -272,6 +275,7 @@ fun <T> ConnectedChoice(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: ((T) -> ImageVector)? = null,
+    iconOnly: Boolean = false,
 ) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         options.forEachIndexed { i, option ->
@@ -287,10 +291,15 @@ fun <T> ConnectedChoice(
                 shapes = shapes,
                 modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
             ) {
-                if (icon != null && option == selected) {
-                    Icon(icon(option), contentDescription = null, modifier = Modifier.size(18.dp).padding(end = 2.dp))
+                if (iconOnly && icon != null) {
+                    // The name is still read out by screen readers, it is just not drawn.
+                    Icon(icon(option), contentDescription = label(option), modifier = Modifier.size(24.dp))
+                } else {
+                    if (icon != null && option == selected) {
+                        Icon(icon(option), contentDescription = null, modifier = Modifier.size(18.dp).padding(end = 2.dp))
+                    }
+                    Text(label(option), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
                 }
-                Text(label(option), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -308,6 +317,22 @@ fun <T> SettingsGroupScope.choice(
     enabled: Boolean = true,
 ) = custom(title = title, summary = summary, icon = icon, tint = tint) {
     ConnectedChoice(options, selected, label, onSelect, enabled = enabled)
+}
+
+/** Like [choice], but every option is shown as its own icon instead of a word. */
+fun <T> SettingsGroupScope.iconChoice(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    optionIcon: (T) -> ImageVector,
+    onSelect: (T) -> Unit,
+    icon: ImageVector? = null,
+    tint: Tint = Tint.SECONDARY,
+    summary: String? = null,
+    enabled: Boolean = true,
+) = custom(title = title, summary = summary, icon = icon, tint = tint) {
+    ConnectedChoice(options, selected, label, onSelect, enabled = enabled, icon = optionIcon, iconOnly = true)
 }
 
 fun <T> SettingsGroupScope.pick(

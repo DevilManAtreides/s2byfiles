@@ -37,6 +37,8 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -166,11 +168,19 @@ fun AppearancePage(settings: StrataSettings, act: SettingsActions, onBack: () ->
             )
         }
         SettingsGroup("Background") {
-            choice(
+            iconChoice(
                 "Background",
                 BackgroundMode.entries,
                 a.bgMode,
                 { it.title },
+                { m ->
+                    when (m) {
+                        BackgroundMode.NONE -> Icons.Rounded.Block
+                        BackgroundMode.COLOR -> Icons.Rounded.Palette
+                        BackgroundMode.GRADIENT -> Icons.Rounded.Gradient
+                        BackgroundMode.IMAGE -> Icons.Rounded.Image
+                    }
+                },
                 { m -> act.appearance { it.copy(bgMode = m) } },
                 icon = Icons.Rounded.Wallpaper,
                 summary = "Behind the home screen, file list and every other screen",
