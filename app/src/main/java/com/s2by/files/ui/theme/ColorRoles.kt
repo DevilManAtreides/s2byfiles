@@ -1,12 +1,15 @@
 package com.s2by.files.ui.theme
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import com.s2by.files.core.model.AppearancePrefs
 import com.s2by.files.core.model.colorOverrideMap
 
 enum class ColorGroup(val title: String) {
     ACCENT("Accent"),
+    CONTROLS("Individual controls"),
     SECONDARY("Secondary accent"),
     TERTIARY("Tertiary accent"),
     SURFACES("Backgrounds and text"),
@@ -31,6 +34,11 @@ enum class ColorRole(
     PRIMARY_CONTAINER("primaryContainer", "Accent container", "Selected items, the main action button and accent cards", ColorGroup.ACCENT, { it.primaryContainer }, { s, c -> s.copy(primaryContainer = c) }),
     ON_PRIMARY_CONTAINER("onPrimaryContainer", "Text on accent container", "Icons and text inside accent containers", ColorGroup.ACCENT, { it.onPrimaryContainer }, { s, c -> s.copy(onPrimaryContainer = c) }),
     INVERSE_PRIMARY("inversePrimary", "Accent on dark panels", "Action buttons on snackbars", ColorGroup.ACCENT, { it.inversePrimary }, { s, c -> s.copy(inversePrimary = c) }),
+
+    SECTION_TITLE("xSectionTitle", "Section titles", "Headings like Background and Text and shapes in settings", ColorGroup.CONTROLS, { it.primary }, { s, _ -> s }),
+    SLIDER("xSlider", "Sliders", "The thumb and filled part of every settings slider", ColorGroup.CONTROLS, { it.primary }, { s, _ -> s }),
+    SWITCH_ON("xSwitchOn", "Switches (on)", "The track of a switch that is turned on", ColorGroup.CONTROLS, { it.primary }, { s, _ -> s }),
+    CHOICE_SELECTED("xChoice", "Selected option button", "The chosen button in rows like Light and Dark or Background", ColorGroup.CONTROLS, { it.primary }, { s, _ -> s }),
 
     SECONDARY("secondary", "Secondary", "Less prominent controls and filter chips", ColorGroup.SECONDARY, { it.secondary }, { s, c -> s.copy(secondary = c) }),
     ON_SECONDARY("onSecondary", "Text on secondary", "Icons and text on the secondary colour", ColorGroup.SECONDARY, { it.onSecondary }, { s, c -> s.copy(onSecondary = c) }),
@@ -75,6 +83,30 @@ enum class ColorRole(
     companion object {
         fun byKey(key: String): ColorRole? = entries.firstOrNull { it.key == key }
     }
+}
+
+/** Colours of single controls. Each follows the accent until the user picks its own. */
+@Immutable
+data class ExtraColors(
+    val sectionTitle: Color = Color.Unspecified,
+    val slider: Color = Color.Unspecified,
+    val switchOn: Color = Color.Unspecified,
+    val choiceSelected: Color = Color.Unspecified,
+)
+
+val LocalExtraColors = staticCompositionLocalOf { ExtraColors() }
+
+/** [scheme] must already include the user's overrides, so the controls follow a custom accent. */
+fun extraColors(scheme: ColorScheme, a: AppearancePrefs, dark: Boolean): ExtraColors {
+    val map = if (a.customColors) a.colorOverrideMap() else emptyMap()
+    val suffix = if (dark) "D" else "L"
+    fun pick(role: ColorRole): Color = map["${role.key}.$suffix"]?.toIntOrNull()?.let { Color(it) } ?: role.read(scheme)
+    return ExtraColors(
+        sectionTitle = pick(ColorRole.SECTION_TITLE),
+        slider = pick(ColorRole.SLIDER),
+        switchOn = pick(ColorRole.SWITCH_ON),
+        choiceSelected = pick(ColorRole.CHOICE_SELECTED),
+    )
 }
 
 private const val CODE_PREFIX = "strata-colours:"

@@ -35,6 +35,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -42,6 +43,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -67,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.s2by.files.R
+import com.s2by.files.ui.theme.LocalExtraColors
 import com.s2by.files.ui.theme.glassDialog
 
 enum class Tint { PRIMARY, SECONDARY, TERTIARY, ERROR, NEUTRAL }
@@ -161,7 +164,7 @@ fun SettingsGroup(title: String? = null, footer: String? = null, content: Settin
                 title,
                 // Larger than the setting names below it (bodyLarge, 16sp), so a title reads as a title.
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.primary,
+                color = LocalExtraColors.current.sectionTitle.let { if (it == Color.Unspecified) MaterialTheme.colorScheme.primary else it },
                 modifier = Modifier.padding(start = 16.dp, top = 28.dp, bottom = 12.dp).semantics { heading() },
             )
         } else {
@@ -208,6 +211,9 @@ fun SettingsGroupScope.switch(
                 checked = checked,
                 onCheckedChange = null,
                 enabled = enabled,
+                colors = LocalExtraColors.current.switchOn.let { c ->
+                    if (c == Color.Unspecified) SwitchDefaults.colors() else SwitchDefaults.colors(checkedTrackColor = c)
+                },
                 thumbContent = if (checked) {
                     { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
                 } else {
@@ -289,6 +295,9 @@ fun <T> ConnectedChoice(
                 onCheckedChange = { onSelect(option) },
                 enabled = enabled,
                 shapes = shapes,
+                colors = LocalExtraColors.current.choiceSelected.let { c ->
+                    if (c == Color.Unspecified) ToggleButtonDefaults.toggleButtonColors() else ToggleButtonDefaults.toggleButtonColors(checkedContainerColor = c)
+                },
                 modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
             ) {
                 if (iconOnly && icon != null) {
@@ -414,6 +423,9 @@ fun SettingsGroupScope.slider(
             valueRange = range,
             steps = steps,
             modifier = Modifier.weight(1f).testTag("setting-slider"),
+            colors = LocalExtraColors.current.slider.let { c ->
+                if (c == Color.Unspecified) SliderDefaults.colors() else SliderDefaults.colors(thumbColor = c, activeTrackColor = c)
+            },
         )
         Text(valueLabel(live), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 12.dp))
     }

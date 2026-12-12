@@ -46,6 +46,7 @@ import com.s2by.files.ui.theme.ColorRole
 import com.s2by.files.ui.theme.StrataColors
 import com.s2by.files.ui.theme.colorPaletteCode
 import com.s2by.files.ui.theme.parseColorPaletteCode
+import com.s2by.files.ui.theme.glassDialog
 import com.s2by.files.ui.theme.withOverrides
 
 @Composable
@@ -85,8 +86,12 @@ fun ColorsPage(settings: StrataSettings, act: SettingsActions, onBack: () -> Uni
                 listOf(false, true),
                 dark,
                 { if (it) "Dark theme" else "Light theme" },
-                { dark = it },
+                { v ->
+                    dark = v
+                    act.appearance { it.copy(themeMode = if (v) ThemeMode.DARK else ThemeMode.LIGHT) }
+                },
                 icon = Icons.Rounded.DarkMode,
+                summary = "Picking a theme also switches the app to it, so you can see your changes.",
             )
             link(
                 title = "Copy palette",
@@ -125,7 +130,10 @@ fun ColorsPage(settings: StrataSettings, act: SettingsActions, onBack: () -> Uni
             ) { confirmReset = true }
         }
         ColorGroup.entries.forEach { group ->
-            SettingsGroup(group.title) {
+            SettingsGroup(
+                group.title,
+                footer = if (group == ColorGroup.CONTROLS) "These follow the Accent colour until you pick your own." else null,
+            ) {
                 ColorRole.entries.filter { it.group == group }.forEach { role ->
                     val overridden = a.colorOverride(role.key, dark) != null
                     link(
@@ -139,7 +147,7 @@ fun ColorsPage(settings: StrataSettings, act: SettingsActions, onBack: () -> Uni
                                         Icon(Icons.Rounded.Close, contentDescription = "Reset ${role.title}")
                                     }
                                 }
-                                RoleSwatch(role.read(shown))
+                                RoleSwatch(a.colorOverride(role.key, dark)?.let { Color(it) } ?: role.read(shown))
                             }
                         },
                     ) { editing = role }
@@ -150,7 +158,7 @@ fun ColorsPage(settings: StrataSettings, act: SettingsActions, onBack: () -> Uni
 
     editing?.let { role ->
         ColorPickerDialog(
-            initial = role.read(shown).toArgb(),
+            initial = (a.colorOverride(role.key, dark)?.let { Color(it) } ?: role.read(shown)).toArgb(),
             title = role.title,
             onPick = { picked ->
                 editing = null
@@ -161,6 +169,7 @@ fun ColorsPage(settings: StrataSettings, act: SettingsActions, onBack: () -> Uni
     }
     if (confirmReset) {
         AlertDialog(
+            modifier = Modifier.glassDialog(),
             onDismissRequest = { confirmReset = false },
             title = { Text("Reset all colours?") },
             text = { Text("Every custom colour, light and dark, is removed and the Material generator colours come back.") },

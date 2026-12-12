@@ -56,6 +56,8 @@ fun StrataTheme(
         StrataColors.scheme(context, appearance, dark)
     }
 
+    val extra = remember(colorScheme, appearance.customColors, appearance.colorOverrides, dark) { extraColors(colorScheme, appearance, dark) }
+
     val customBackground = appearance.bgMode != BackgroundMode.NONE
     val glassAlpha = appearance.glassAlpha()
     val effectiveScheme = remember(colorScheme, customBackground, glassAlpha) {
@@ -92,6 +94,7 @@ fun StrataTheme(
             LocalDensity provides scaled,
             LocalHapticFeedback provides if (appearance.haptics) haptics else NoHaptics,
             LocalAppearance provides appearance,
+            LocalExtraColors provides extra,
             LocalBaseBackground provides colorScheme.background,
             LocalGlassBackdrop provides backdrop,
             content = content,
