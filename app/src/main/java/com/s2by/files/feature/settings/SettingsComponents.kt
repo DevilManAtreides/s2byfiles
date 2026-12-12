@@ -211,8 +211,8 @@ fun SettingsGroupScope.switch(
                 checked = checked,
                 onCheckedChange = null,
                 enabled = enabled,
-                colors = LocalExtraColors.current.switchOn.let { c ->
-                    if (c == Color.Unspecified) SwitchDefaults.colors() else SwitchDefaults.colors(checkedTrackColor = c)
+                colors = LocalExtraColors.current.let { ex ->
+                    SwitchDefaults.colors(checkedTrackColor = ex.switchOn, uncheckedTrackColor = ex.switchOff)
                 },
                 thumbContent = if (checked) {
                     { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }

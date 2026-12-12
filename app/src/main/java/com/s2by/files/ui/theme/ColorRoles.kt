@@ -4,8 +4,13 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import com.s2by.files.core.model.AppearancePrefs
+import com.s2by.files.core.model.colorOverride
 import com.s2by.files.core.model.colorOverrideMap
+import com.s2by.files.core.model.withColorOverride
 
 enum class ColorGroup(val title: String) {
     ACCENT("Accent"),
@@ -36,6 +41,7 @@ enum class ColorRole(
     INVERSE_PRIMARY("inversePrimary", "Accent on dark panels", "Action buttons on snackbars", ColorGroup.ACCENT, { it.inversePrimary }, { s, c -> s.copy(inversePrimary = c) }),
 
     SECTION_TITLE("xSectionTitle", "Section titles", "Headings like Background and Text and shapes in settings", ColorGroup.CONTROLS, { it.primary }, { s, _ -> s }),
+    SWITCH_OFF("xSwitchOff", "Switches (off)", "The track of a switch that is turned off", ColorGroup.CONTROLS, { it.surfaceContainerHighest }, { s, _ -> s }),
     SLIDER("xSlider", "Sliders", "The thumb and filled part of every settings slider", ColorGroup.CONTROLS, { it.primary }, { s, _ -> s }),
     SWITCH_ON("xSwitchOn", "Switches (on)", "The track of a switch that is turned on", ColorGroup.CONTROLS, { it.primary }, { s, _ -> s }),
     CHOICE_SELECTED("xChoice", "Selected option button", "The chosen button in rows like Light and Dark or Background", ColorGroup.CONTROLS, { it.primary }, { s, _ -> s }),
@@ -91,6 +97,7 @@ data class ExtraColors(
     val sectionTitle: Color = Color.Unspecified,
     val slider: Color = Color.Unspecified,
     val switchOn: Color = Color.Unspecified,
+    val switchOff: Color = Color.Unspecified,
     val choiceSelected: Color = Color.Unspecified,
 )
 
@@ -105,9 +112,56 @@ fun extraColors(scheme: ColorScheme, a: AppearancePrefs, dark: Boolean): ExtraCo
         sectionTitle = pick(ColorRole.SECTION_TITLE),
         slider = pick(ColorRole.SLIDER),
         switchOn = pick(ColorRole.SWITCH_ON),
+        switchOff = pick(ColorRole.SWITCH_OFF),
         choiceSelected = pick(ColorRole.CHOICE_SELECTED),
     )
 }
+
+/** One thing you can see on screen. Picking a colour for it sets every Material colour behind it. */
+enum class ColorPiece(
+    val title: String,
+    val main: ColorRole,
+    val roles: List<ColorRole>,
+    val spread: (Color) -> List<Color>,
+) {
+    ACCENT("Accent", ColorRole.PRIMARY, listOf(ColorRole.PRIMARY, ColorRole.ON_PRIMARY), { listOf(it, onColor(it)) }),
+    PAGE("Page and bars", ColorRole.BACKGROUND, listOf(ColorRole.BACKGROUND, ColorRole.SURFACE), { listOf(it, it) }),
+    CARD(
+        "Cards and panels",
+        ColorRole.SURFACE_CONTAINER,
+        listOf(ColorRole.SURFACE_LOWEST, ColorRole.SURFACE_LOW, ColorRole.SURFACE_CONTAINER, ColorRole.SURFACE_HIGHEST),
+        { listOf(shade(it, -0.12f), shade(it, -0.06f), it, shade(it, 0.12f)) },
+    ),
+    DIALOG("Dialogs and menus", ColorRole.SURFACE_HIGH, listOf(ColorRole.SURFACE_HIGH), { listOf(it) }),
+    TEXT("Main text", ColorRole.ON_SURFACE, listOf(ColorRole.ON_SURFACE, ColorRole.ON_BACKGROUND), { listOf(it, it) }),
+    TEXT2("Secondary text", ColorRole.ON_SURFACE_VARIANT, listOf(ColorRole.ON_SURFACE_VARIANT), { listOf(it) }),
+    BADGE("Icon badges", ColorRole.SECONDARY_CONTAINER, listOf(ColorRole.SECONDARY_CONTAINER, ColorRole.ON_SECONDARY_CONTAINER), { listOf(it, onColor(it)) }),
+    SECTION("Section titles", ColorRole.SECTION_TITLE, listOf(ColorRole.SECTION_TITLE), { listOf(it) }),
+    SWITCH_ON("Switch on", ColorRole.SWITCH_ON, listOf(ColorRole.SWITCH_ON), { listOf(it) }),
+    SWITCH_OFF("Switch off", ColorRole.SWITCH_OFF, listOf(ColorRole.SWITCH_OFF), { listOf(it) }),
+    SLIDER("Slider", ColorRole.SLIDER, listOf(ColorRole.SLIDER), { listOf(it) }),
+    CHOICE("Selected option button", ColorRole.CHOICE_SELECTED, listOf(ColorRole.CHOICE_SELECTED), { listOf(it) }),
+    DELETE("Delete and errors", ColorRole.ERROR, listOf(ColorRole.ERROR, ColorRole.ON_ERROR), { listOf(it, onColor(it)) }),
+}
+
+private fun onColor(c: Color): Color = if (c.luminance() > 0.5f) Color.Black else Color.White
+
+private fun shade(c: Color, amount: Float): Color = if (amount < 0f) lerp(c, Color.Black, -amount) else lerp(c, Color.White, amount)
+
+fun AppearancePrefs.withPiece(piece: ColorPiece, dark: Boolean, color: Color): AppearancePrefs {
+    val colors = piece.spread(color)
+    var p = this
+    piece.roles.forEachIndexed { i, role -> p = p.withColorOverride(role.key, dark, colors[i].toArgb()) }
+    return p.copy(customColors = true)
+}
+
+fun AppearancePrefs.withoutPiece(piece: ColorPiece, dark: Boolean): AppearancePrefs {
+    var p = this
+    piece.roles.forEach { p = p.withColorOverride(it.key, dark, null) }
+    return p
+}
+
+fun AppearancePrefs.hasPiece(piece: ColorPiece, dark: Boolean): Boolean = piece.roles.any { colorOverride(it.key, dark) != null }
 
 private const val CODE_PREFIX = "strata-colours:"
 
