@@ -29,6 +29,7 @@ import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -43,7 +44,6 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -290,25 +290,36 @@ fun <T> ConnectedChoice(
                 options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
             }
-            ToggleButton(
-                checked = option == selected,
-                onCheckedChange = { onSelect(option) },
-                enabled = enabled,
-                shapes = shapes,
-                colors = LocalExtraColors.current.choiceSelected.let { c ->
-                    if (c == Color.Unspecified) ToggleButtonDefaults.toggleButtonColors() else ToggleButtonDefaults.toggleButtonColors(checkedContainerColor = c)
-                },
-                modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
-            ) {
-                if (iconOnly && icon != null) {
-                    // The name is still read out by screen readers, it is just not drawn.
-                    Icon(icon(option), contentDescription = label(option), modifier = Modifier.size(24.dp))
-                } else {
-                    if (icon != null && option == selected) {
-                        Icon(icon(option), contentDescription = null, modifier = Modifier.size(18.dp).padding(end = 2.dp))
+            val accent = LocalExtraColors.current.choiceSelected
+            val button: @Composable () -> Unit = {
+                ToggleButton(
+                    checked = option == selected,
+                    onCheckedChange = { onSelect(option) },
+                    enabled = enabled,
+                    shapes = shapes,
+                    modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                ) {
+                    if (iconOnly && icon != null) {
+                        // The name is still read out by screen readers, it is just not drawn.
+                        Icon(icon(option), contentDescription = label(option), modifier = Modifier.size(24.dp))
+                    } else {
+                        if (icon != null && option == selected) {
+                            Icon(icon(option), contentDescription = null, modifier = Modifier.size(18.dp).padding(end = 2.dp))
+                        }
+                        Text(label(option), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
                     }
-                    Text(label(option), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
                 }
+            }
+            if (accent == Color.Unspecified) {
+                button()
+            } else {
+                // The selected button takes its colour from the accent, so recolour the accent for this button only.
+                MaterialExpressiveTheme(
+                    colorScheme = MaterialTheme.colorScheme.copy(primary = accent),
+                    motionScheme = MaterialTheme.motionScheme,
+                    shapes = MaterialTheme.shapes,
+                    typography = MaterialTheme.typography,
+                ) { button() }
             }
         }
     }
